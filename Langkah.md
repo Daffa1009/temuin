@@ -71,7 +71,7 @@ Buka http://127.0.0.1:8000
 | Andi Pratama | andi@temu.in | password |
 | Sari Wulandari | sari@temu.in | password |
 
-Data contoh tidak punya foto. Foto bisa ditambah lewat laporan baru.
+Data contoh sudah memiliki foto. Foto contoh disimpan di `database/seeders/foto-contoh` dan disalin otomatis ke storage saat `db:seed`. Lisensi/sumber foto ada di `database/seeders/foto-contoh/SUMBER.md`.
 
 ## 4. Cara mencoba alur utama
 
@@ -89,7 +89,7 @@ Untuk mencoba pencarian: ketik di kotak cari di Beranda (hasil muncul otomatis t
 ## Fitur yang sudah ada
 
 - Daftar dan login (dengan nomor WhatsApp; 0812... otomatis diubah ke 62812...)
-- Buat, edit, hapus laporan barang hilang / temuan; foto dengan pratinjau (foto besar dari kamera HP otomatis dikecilkan di browser supaya lolos batas 1 MB)
+- Buat, edit, hapus laporan barang hilang / temuan; hingga 3 foto dengan pratinjau (foto besar dari kamera HP otomatis dikecilkan di browser supaya lolos batas 1 MB per foto)
 - Beranda publik: terbaru di atas, cari langsung (Axios), filter, "Muat lebih banyak", kerangka loading, tampilan kosong
 - Verifikasi kepemilikan lewat pertanyaan; pemilik membandingkan jawaban lalu setujui / tolak
 - Klaim Masuk, Klaim Saya, Laporan Saya, badge jumlah klaim menunggu

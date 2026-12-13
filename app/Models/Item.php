@@ -24,7 +24,10 @@ class Item extends Model
     ];
 
     // Atribut virtual ikut dikirim ke Vue (seperti hari_terlambat di Pertemuan 12)
-    protected $appends = ['foto_url', 'waktu'];
+    protected $appends = ['foto_url', 'foto_urls', 'waktu'];
+
+    // Kolom foto menyimpan JSON daftar path; jangan kirim path mentah ke browser.
+    protected $hidden = ['foto'];
 
     protected function casts(): array
     {
@@ -43,11 +46,41 @@ class Item extends Model
         return $this->hasMany(Claim::class);
     }
 
-    /** Alamat foto yang bisa dibuka browser, atau null jika tidak ada foto. */
+    /**
+     * Daftar path foto di storage (maksimal 3).
+     * Data lama hanya berisi satu nama file, data baru berupa JSON array,
+     * jadi keduanya dibaca dengan cara yang sama.
+     */
+    public function fotoPaths(): array
+    {
+        $nilai = $this->attributes['foto'] ?? null;
+
+        if (! $nilai) {
+            return [];
+        }
+
+        if (str_starts_with($nilai, '[')) {
+            $paths = json_decode($nilai, true);
+
+            return is_array($paths) ? array_values(array_filter($paths)) : [];
+        }
+
+        return [$nilai];
+    }
+
+    /** Alamat semua foto yang bisa dibuka browser. */
+    protected function fotoUrls(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => array_map(fn ($path) => '/storage/'.$path, $this->fotoPaths())
+        );
+    }
+
+    /** Foto utama (pertama), atau null jika tidak ada foto. */
     protected function fotoUrl(): Attribute
     {
         return Attribute::make(
-            get: fn () => $this->foto ? '/storage/'.$this->foto : null
+            get: fn () => $this->foto_urls[0] ?? null
         );
     }
 

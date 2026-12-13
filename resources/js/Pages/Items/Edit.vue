@@ -17,7 +17,8 @@ const form = useForm({
     lokasi: props.item.lokasi,
     tanggal_kejadian: props.item.tanggal_kejadian,
     deskripsi: props.item.deskripsi,
-    foto: null,
+    foto: [],
+    hapus_foto: [],
     pertanyaan_verifikasi: props.item.pertanyaan_verifikasi ?? '',
     jawaban_verifikasi: props.item.jawaban_verifikasi ?? '',
 });
@@ -40,7 +41,7 @@ const kirim = () =>
             </div>
 
             <div class="card mt-6">
-                <ItemForm :form="form" :kategori="kategori" :lokasi="lokasi" mode="edit" :foto-lama="item.foto_url" tombol="Simpan perubahan" @kirim="kirim">
+                <ItemForm :form="form" :kategori="kategori" :lokasi="lokasi" mode="edit" :foto-lama="item.foto_urls ?? []" tombol="Simpan perubahan" @kirim="kirim">
                     <template #batal>
                         <Link :href="route('items.show', item.id)" class="btn btn-light">Batal</Link>
                     </template>

@@ -25,6 +25,10 @@ const kirimKlaim = () =>
         onSuccess: () => formKlaim.reset(),
     });
 
+// ----- Galeri foto (maksimal 3) -----
+const fotoAktif = ref(0);
+const fotoList = computed(() => props.item.foto_urls ?? (props.item.foto_url ? [props.item.foto_url] : []));
+
 // ----- Dialog konfirmasi (dipakai untuk semua aksi pemilik) -----
 const dialog = ref({ tampil: false, judul: '', pesan: '', tombol: '', bahaya: false, aksi: null });
 const buka = (judul, pesan, tombol, bahaya, aksi) => (dialog.value = { tampil: true, judul, pesan, tombol, bahaya, aksi });
@@ -71,7 +75,27 @@ const cta = computed(() => {
                 <!-- Foto -->
                 <div class="lg:col-span-3">
                     <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-900/5">
-                        <img v-if="item.foto_url" :src="item.foto_url" :alt="item.nama" class="aspect-square w-full object-cover sm:aspect-[4/3]" />
+                        <template v-if="fotoList.length">
+                            <div class="relative">
+                                <img :src="fotoList[fotoAktif]" :alt="item.nama" class="aspect-square w-full object-cover sm:aspect-[4/3]" />
+                                <span v-if="fotoList.length > 1" class="absolute bottom-3 right-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white">
+                                    {{ fotoAktif + 1 }}/{{ fotoList.length }}
+                                </span>
+                            </div>
+                            <div v-if="fotoList.length > 1" class="flex gap-2 p-3">
+                                <button
+                                    v-for="(foto, i) in fotoList"
+                                    :key="foto"
+                                    type="button"
+                                    class="overflow-hidden rounded-xl ring-2 transition"
+                                    :class="i === fotoAktif ? 'ring-gray-800' : 'ring-transparent hover:ring-gray-300'"
+                                    :aria-label="`Lihat foto ${i + 1}`"
+                                    @click="fotoAktif = i"
+                                >
+                                    <img :src="foto" :alt="`${item.nama} foto ${i + 1}`" class="h-16 w-16 object-cover sm:h-20 sm:w-20" />
+                                </button>
+                            </div>
+                        </template>
                         <div v-else class="flex aspect-square w-full flex-col items-center justify-center gap-2 bg-gray-100 text-gray-400 sm:aspect-[4/3]">
                             <Icon name="photo" class="h-14 w-14" />
                             <span class="text-sm font-medium">Pelapor tidak melampirkan foto</span>

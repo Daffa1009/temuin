@@ -24,6 +24,12 @@ defineProps({ item: { type: Object, required: true } });
                 <span class="text-xs font-medium">Tanpa foto</span>
             </div>
             <StatusBadge :tipe="item.jenis" class="absolute left-2.5 top-2.5 shadow-sm" />
+            <span
+                v-if="item.foto_urls?.length > 1"
+                class="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white"
+            >
+                <Icon name="photo" class="h-3.5 w-3.5" /> {{ item.foto_urls.length }}
+            </span>
         </div>
 
         <div class="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">

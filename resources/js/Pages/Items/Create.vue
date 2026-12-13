@@ -16,7 +16,8 @@ const form = useForm({
     lokasi: '',
     tanggal_kejadian: '',
     deskripsi: '',
-    foto: null,
+    foto: [],
+    hapus_foto: [],
     pertanyaan_verifikasi: '',
     jawaban_verifikasi: '',
 });

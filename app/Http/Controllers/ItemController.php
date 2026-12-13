@@ -6,6 +6,7 @@ use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class ItemController extends Controller
@@ -160,8 +161,13 @@ class ItemController extends Controller
             'lokasi' => ['required', Rule::in(Item::LOKASI)],
             'tanggal_kejadian' => ['required', 'date', 'before_or_equal:today'],
             'deskripsi' => ['required', 'string', 'max:500'],
-            // Foto wajib untuk barang temuan; untuk barang hilang boleh kosong
-            'foto' => [$temuan && $fotoWajib ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png', 'max:1024'],
+            // Foto wajib untuk barang temuan; untuk barang hilang boleh kosong.
+            // Maksimal 3 foto, masing-masing maksimal 1 MB.
+            'foto' => [$temuan && $fotoWajib ? 'required' : 'nullable', 'array', 'max:3'],
+            'foto.*' => ['image', 'mimes:jpg,jpeg,png', 'max:1024'],
+            // Index foto lama yang dihapus saat mengedit (0, 1, atau 2)
+            'hapus_foto' => ['sometimes', 'array'],
+            'hapus_foto.*' => ['integer', 'min:0'],
             // Pertanyaan dan jawaban verifikasi hanya untuk barang temuan
             'pertanyaan_verifikasi' => [$temuan ? 'required' : 'nullable', 'string', 'max:150'],
             'jawaban_verifikasi' => [$temuan ? 'required' : 'nullable', 'string', 'max:150'],
@@ -173,10 +179,13 @@ class ItemController extends Controller
         $request->validate(['jenis' => ['required', Rule::in(['hilang', 'temuan'])]]);
 
         $data = $request->validate($this->aturan($request->jenis, true));
+        unset($data['hapus_foto']);
 
-        if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('items', 'public');
-        }
+        $foto = collect($request->file('foto') ?? [])
+            ->map(fn ($file) => $file->store('items', 'public'))
+            ->all();
+
+        $data['foto'] = $foto ? json_encode($foto) : null;
 
         if ($request->jenis === 'hilang') {
             $data['pertanyaan_verifikasi'] = null;
@@ -225,14 +234,45 @@ class ItemController extends Controller
         // Jenis tidak bisa diubah; foto tidak wajib diganti
         $data = $request->validate($this->aturan($item->jenis, false));
 
-        if ($request->hasFile('foto')) {
-            if ($item->foto) {
-                Storage::disk('public')->delete($item->foto);
-            }
-            $data['foto'] = $request->file('foto')->store('items', 'public');
-        } else {
-            unset($data['foto']);
+        $hapus = array_unique($data['hapus_foto'] ?? []);
+        unset($data['hapus_foto']);
+
+        // Path foto lama yang masih dipertahankan (index sesuai kiriman form)
+        $lama = $item->fotoPaths();
+        $tersisa = $lama;
+        foreach ($hapus as $index) {
+            unset($tersisa[$index]);
         }
+        $tersisa = array_values($tersisa);
+
+        $fileBaru = $request->file('foto') ?? [];
+        $total = count($tersisa) + count($fileBaru);
+
+        if ($total > 3) {
+            throw ValidationException::withMessages([
+                'foto' => 'Maksimal 3 foto per laporan.',
+            ]);
+        }
+
+        if ($item->jenis === 'temuan' && $total === 0) {
+            throw ValidationException::withMessages([
+                'foto' => 'Barang temuan wajib memiliki minimal satu foto.',
+            ]);
+        }
+
+        // Validasi lolos: hapus file lama yang dibuang, lalu simpan file baru
+        foreach ($hapus as $index) {
+            if (isset($lama[$index])) {
+                Storage::disk('public')->delete($lama[$index]);
+            }
+        }
+
+        $fotoBaru = collect($fileBaru)
+            ->map(fn ($file) => $file->store('items', 'public'))
+            ->all();
+
+        $semua = array_merge($tersisa, $fotoBaru);
+        $data['foto'] = $semua ? json_encode($semua) : null;
 
         $item->update($data);
 
@@ -242,8 +282,8 @@ class ItemController extends Controller
     /** Hapus laporan beserta fotonya (klaim ikut terhapus lewat onDelete cascade). */
     private function hapus(Item $item): void
     {
-        if ($item->foto) {
-            Storage::disk('public')->delete($item->foto);
+        foreach ($item->fotoPaths() as $foto) {
+            Storage::disk('public')->delete($foto);
         }
         $item->delete();
     }

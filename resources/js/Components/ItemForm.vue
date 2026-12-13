@@ -11,48 +11,91 @@ const props = defineProps({
     kategori: { type: Array, required: true },
     lokasi: { type: Array, required: true },
     mode: { type: String, default: 'create' },
-    fotoLama: { type: String, default: null },
+    fotoLama: { type: Array, default: () => [] },
     tombol: { type: String, default: 'Simpan' },
 });
 defineEmits(['kirim']);
 
+const MAKS_FOTO = 3;
 const temuan = computed(() => props.form.jenis === 'temuan');
 const maksHariIni = hariIni();
 
-// ----- Foto: pratinjau + kompres otomatis -----
-const pratinjau = ref(props.fotoLama);
+// Pastikan field selalu berupa array (form lama bisa saja belum punya field ini)
+if (!Array.isArray(props.form.foto)) props.form.foto = [];
+if (!Array.isArray(props.form.hapus_foto)) props.form.hapus_foto = [];
+
+// ----- Foto: maksimal 3, pratinjau + kompres otomatis -----
+// Foto lama (mode edit) disimpan bersama index aslinya untuk dikirim ke server.
+const sisaLama = ref(props.fotoLama.map((url, index) => ({ url, index })));
+const pratinjauBaru = ref([]);
 const mengolah = ref(false);
-let urlSementara = null;
+const urlSementara = new Set();
+
+const totalFoto = computed(() => sisaLama.value.length + pratinjauBaru.value.length);
+
+// Error bisa datang dari aturan "foto" (jumlah) atau "foto.0", "foto.1", dst.
+const errorFoto = computed(() => {
+    if (props.form.errors.foto) return props.form.errors.foto;
+    const perFile = Object.entries(props.form.errors).find(([key]) => key.startsWith('foto.'));
+    return perFile?.[1] ?? null;
+});
 
 async function pilihFoto(e) {
-    const file = e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (!files.length) return;
+
     props.form.clearErrors('foto');
-    mengolah.value = true;
-    try {
-        const hasil = await kompresFoto(file);
-        if (hasil.size > 1024 * 1024) {
-            props.form.setError('foto', 'Foto terlalu besar. Pilih foto lain.');
-            e.target.value = '';
-            return;
-        }
-        props.form.foto = hasil;
-        if (urlSementara) URL.revokeObjectURL(urlSementara);
-        urlSementara = URL.createObjectURL(hasil);
-        pratinjau.value = urlSementara;
-    } catch {
-        props.form.setError('foto', 'Foto tidak bisa dibaca. Coba foto lain.');
-    } finally {
-        mengolah.value = false;
+
+    const sisa = MAKS_FOTO - totalFoto.value;
+    if (sisa <= 0) {
+        props.form.setError('foto', `Maksimal ${MAKS_FOTO} foto.`);
+        return;
     }
+
+    // Kalau pengguna memilih lebih dari sisa slot, hanya sebagian yang dipakai
+    const dipakai = files.slice(0, sisa);
+    if (files.length > sisa) {
+        props.form.setError('foto', `Maksimal ${MAKS_FOTO} foto. Hanya ${sisa} foto yang ditambahkan.`);
+    }
+
+    mengolah.value = true;
+    for (const file of dipakai) {
+        try {
+            const hasil = await kompresFoto(file);
+            if (hasil.size > 1024 * 1024) {
+                props.form.setError('foto', 'Ada foto yang terlalu besar. Pilih foto lain.');
+                continue;
+            }
+            props.form.foto.push(hasil);
+            const url = URL.createObjectURL(hasil);
+            urlSementara.add(url);
+            pratinjauBaru.value.push({ url, file: hasil });
+        } catch {
+            props.form.setError('foto', 'Ada foto yang tidak bisa dibaca. Coba foto lain.');
+        }
+    }
+    mengolah.value = false;
 }
 
-function hapusFoto() {
-    props.form.foto = null;
-    pratinjau.value = props.mode === 'edit' ? props.fotoLama : null;
+function hapusFotoBaru(i) {
+    const [item] = pratinjauBaru.value.splice(i, 1);
+    if (item) {
+        URL.revokeObjectURL(item.url);
+        urlSementara.delete(item.url);
+    }
+    props.form.foto.splice(i, 1);
 }
 
-onBeforeUnmount(() => urlSementara && URL.revokeObjectURL(urlSementara));
+function hapusFotoLama(i) {
+    const [item] = sisaLama.value.splice(i, 1);
+    if (item) props.form.hapus_foto.push(item.index);
+}
+
+onBeforeUnmount(() => {
+    urlSementara.forEach((url) => URL.revokeObjectURL(url));
+    urlSementara.clear();
+});
 </script>
 
 <template>
@@ -115,26 +158,45 @@ onBeforeUnmount(() => urlSementara && URL.revokeObjectURL(urlSementara));
             </div>
         </div>
 
-        <!-- Foto -->
+        <!-- Foto (maksimal 3) -->
         <div>
-            <InputLabel :value="temuan ? 'Foto barang (wajib)' : 'Foto barang (opsional)'" />
-            <div v-if="pratinjau" class="relative w-full max-w-xs overflow-hidden rounded-2xl ring-1 ring-gray-200">
-                <img :src="pratinjau" alt="Pratinjau foto" class="aspect-square w-full object-cover" />
-                <button v-if="form.foto" type="button" class="absolute right-2 top-2 rounded-full bg-gray-800/80 p-1.5 text-white hover:bg-gray-800" aria-label="Batalkan foto baru" @click="hapusFoto">
-                    <Icon name="x" class="h-4 w-4" />
-                </button>
+            <div class="flex items-end justify-between gap-3">
+                <InputLabel :value="temuan ? 'Foto barang (wajib)' : 'Foto barang (opsional)'" />
+                <span class="text-xs font-semibold text-gray-400">{{ totalFoto }}/{{ MAKS_FOTO }}</span>
             </div>
+
+            <div v-if="totalFoto" class="mt-2 grid grid-cols-3 gap-2 sm:max-w-md">
+                <!-- Foto yang sudah tersimpan (mode edit) -->
+                <div v-for="(f, i) in sisaLama" :key="'lama-' + f.index" class="relative overflow-hidden rounded-2xl ring-1 ring-gray-200">
+                    <img :src="f.url" alt="Foto tersimpan" class="aspect-square w-full object-cover" />
+                    <button type="button" class="absolute right-1.5 top-1.5 rounded-full bg-gray-800/80 p-1.5 text-white hover:bg-gray-800" aria-label="Hapus foto" @click="hapusFotoLama(i)">
+                        <Icon name="x" class="h-4 w-4" />
+                    </button>
+                    <span v-if="i === 0 && pratinjauBaru.length === 0" class="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">Utama</span>
+                </div>
+
+                <!-- Foto baru yang belum disimpan -->
+                <div v-for="(f, i) in pratinjauBaru" :key="f.url" class="relative overflow-hidden rounded-2xl ring-1 ring-gray-200">
+                    <img :src="f.url" alt="Pratinjau foto" class="aspect-square w-full object-cover" />
+                    <button type="button" class="absolute right-1.5 top-1.5 rounded-full bg-gray-800/80 p-1.5 text-white hover:bg-gray-800" aria-label="Batalkan foto" @click="hapusFotoBaru(i)">
+                        <Icon name="x" class="h-4 w-4" />
+                    </button>
+                    <span v-if="sisaLama.length === 0 && i === 0" class="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">Utama</span>
+                </div>
+            </div>
+
             <label
+                v-if="totalFoto < MAKS_FOTO"
                 class="mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-gray-300 bg-white px-4 py-4 text-sm text-gray-600 transition hover:border-gray-500 sm:max-w-md"
             >
                 <span class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100"><Icon name="camera" class="h-5 w-5" /></span>
                 <span>
-                    <span class="block font-semibold text-gray-800">{{ mengolah ? 'Memproses foto...' : pratinjau ? 'Ganti foto' : 'Ambil atau pilih foto' }}</span>
-                    <span class="text-xs text-gray-500">JPG atau PNG. Foto besar otomatis dikecilkan.</span>
+                    <span class="block font-semibold text-gray-800">{{ mengolah ? 'Memproses foto...' : totalFoto ? 'Tambah foto lagi' : 'Ambil atau pilih foto' }}</span>
+                    <span class="text-xs text-gray-500">JPG atau PNG, maksimal 3 foto. Foto besar otomatis dikecilkan.</span>
                 </span>
-                <input type="file" accept="image/*" class="sr-only" @change="pilihFoto" />
+                <input type="file" accept="image/*" multiple class="sr-only" :disabled="mengolah" @change="pilihFoto" />
             </label>
-            <InputError class="mt-1" :message="form.errors.foto" />
+            <InputError class="mt-1" :message="errorFoto" />
         </div>
 
         <!-- Verifikasi (hanya barang temuan) -->
