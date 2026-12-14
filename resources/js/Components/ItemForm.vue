@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, ref } from 'vue';
+import CameraModal from '@/Components/CameraModal.vue';
 import Icon from '@/Components/Icon.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -31,6 +32,13 @@ const pratinjauBaru = ref([]);
 const mengolah = ref(false);
 const urlSementara = new Set();
 
+// Input tersembunyi: kamera (HP) dan galeri. Modal kamera hanya untuk desktop.
+const inputKamera = ref(null);
+const inputGaleri = ref(null);
+const kameraTerbuka = ref(false);
+const perangkatSentuh = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+const dukungKamera = typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function';
+
 const totalFoto = computed(() => sisaLama.value.length + pratinjauBaru.value.length);
 
 // Error bisa datang dari aturan "foto" (jumlah) atau "foto.0", "foto.1", dst.
@@ -40,10 +48,10 @@ const errorFoto = computed(() => {
     return perFile?.[1] ?? null;
 });
 
-async function pilihFoto(e) {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = '';
-    if (!files.length) return;
+// Satu pintu masuk untuk foto dari galeri maupun kamera: batas 3, kompres, pratinjau.
+async function tambahFoto(files) {
+    const daftar = Array.from(files ?? []);
+    if (!daftar.length) return;
 
     props.form.clearErrors('foto');
 
@@ -54,8 +62,8 @@ async function pilihFoto(e) {
     }
 
     // Kalau pengguna memilih lebih dari sisa slot, hanya sebagian yang dipakai
-    const dipakai = files.slice(0, sisa);
-    if (files.length > sisa) {
+    const dipakai = daftar.slice(0, sisa);
+    if (daftar.length > sisa) {
         props.form.setError('foto', `Maksimal ${MAKS_FOTO} foto. Hanya ${sisa} foto yang ditambahkan.`);
     }
 
@@ -76,6 +84,39 @@ async function pilihFoto(e) {
         }
     }
     mengolah.value = false;
+}
+
+function pilihFoto(e) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    tambahFoto(files);
+}
+
+function fotoDariKamera(file) {
+    tambahFoto([file]);
+}
+
+// HP: kamera belakang langsung. Desktop: modal kamera. Tanpa getUserMedia: galeri.
+function bukaKamera() {
+    if (totalFoto.value >= MAKS_FOTO || mengolah.value) return;
+    if (perangkatSentuh) {
+        inputKamera.value?.click();
+    } else if (dukungKamera) {
+        kameraTerbuka.value = true;
+    } else {
+        inputGaleri.value?.click();
+    }
+}
+
+function bukaGaleri() {
+    if (totalFoto.value >= MAKS_FOTO || mengolah.value) return;
+    inputGaleri.value?.click();
+}
+
+// Dari pesan gagal kamera di modal: tutup modal lalu buka galeri.
+function galeriDariModal() {
+    kameraTerbuka.value = false;
+    inputGaleri.value?.click();
 }
 
 function hapusFotoBaru(i) {
@@ -185,17 +226,23 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <label
-                v-if="totalFoto < MAKS_FOTO"
-                class="mt-2 flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-gray-300 bg-white px-4 py-4 text-sm text-gray-600 transition hover:border-gray-500 sm:max-w-md"
-            >
-                <span class="flex h-10 w-10 items-center justify-center rounded-full bg-gray-100"><Icon name="camera" class="h-5 w-5" /></span>
-                <span>
-                    <span class="block font-semibold text-gray-800">{{ mengolah ? 'Memproses foto...' : totalFoto ? 'Tambah foto lagi' : 'Ambil atau pilih foto' }}</span>
-                    <span class="text-xs text-gray-500">JPG atau PNG, maksimal 3 foto. Foto besar otomatis dikecilkan.</span>
-                </span>
-                <input type="file" accept="image/*" multiple class="sr-only" :disabled="mengolah" @change="pilihFoto" />
-            </label>
+            <div class="mt-3 flex flex-col gap-2 sm:max-w-md sm:flex-row">
+                <button type="button" class="btn btn-dark flex-1" :disabled="totalFoto >= MAKS_FOTO || mengolah" @click="bukaKamera">
+                    <Icon name="camera" class="h-5 w-5" />
+                    {{ mengolah ? 'Memproses foto...' : 'Ambil foto' }}
+                </button>
+                <button type="button" class="btn btn-light flex-1" :disabled="totalFoto >= MAKS_FOTO || mengolah" @click="bukaGaleri">
+                    <Icon name="photo" class="h-5 w-5" />
+                    Pilih dari galeri
+                </button>
+            </div>
+            <p class="mt-2 text-xs text-gray-500">JPG atau PNG, maksimal 3 foto. Foto besar otomatis dikecilkan.</p>
+
+            <!-- Kamera belakang langsung di HP -->
+            <input ref="inputKamera" type="file" accept="image/*" capture="environment" class="sr-only" :disabled="mengolah" @change="pilihFoto" />
+            <!-- Galeri biasa (bisa pilih beberapa foto) -->
+            <input ref="inputGaleri" type="file" accept="image/*" multiple class="sr-only" :disabled="mengolah" @change="pilihFoto" />
+
             <InputError class="mt-1" :message="errorFoto" />
         </div>
 
@@ -222,5 +269,12 @@ onBeforeUnmount(() => {
             <slot name="batal" />
             <button type="submit" class="btn btn-primary sm:min-w-40" :disabled="form.processing || mengolah">{{ form.processing ? 'Menyimpan...' : tombol }}</button>
         </div>
+
+        <CameraModal
+            :show="kameraTerbuka"
+            @close="kameraTerbuka = false"
+            @foto="fotoDariKamera"
+            @galeri="galeriDariModal"
+        />
     </form>
 </template>
