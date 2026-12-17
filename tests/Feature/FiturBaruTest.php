@@ -43,13 +43,21 @@ class FiturBaruTest extends TestCase
         $this->get(route('admin.statistik'))->assertRedirect(route('login'));
         $this->actingAs($user)->get(route('admin.statistik'))->assertForbidden();
         $this->actingAs($user)->get(route('admin.laporan'))->assertForbidden();
+        $this->actingAs($user)->get(route('admin.klaim'))->assertForbidden();
+        $this->actingAs($user)->get(route('admin.arsip'))->assertForbidden();
         $this->actingAs($user)->get(route('admin.pengguna'))->assertForbidden();
         $this->actingAs($user)->get(route('admin.verifikasi'))->assertForbidden();
+        $this->actingAs($user)->get(route('admin.masalah'))->assertForbidden();
+        $this->actingAs($user)->get(route('admin.log'))->assertForbidden();
 
         $this->actingAs($admin)->get(route('admin.statistik'))->assertOk();
         $this->actingAs($admin)->get(route('admin.laporan'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.klaim'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.arsip'))->assertOk();
         $this->actingAs($admin)->get(route('admin.pengguna'))->assertOk();
         $this->actingAs($admin)->get(route('admin.verifikasi'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.masalah'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.log'))->assertOk();
     }
 
     public function test_inactive_user_cannot_login_and_active_session_is_ended(): void
@@ -115,7 +123,7 @@ class FiturBaruTest extends TestCase
         $this->get(route('items.show', $item))->assertOk();
     }
 
-    public function test_identity_verification_flow_and_private_file_access(): void
+    public function test_identity_verification_is_recorded_without_admin_queue_and_logs_access(): void
     {
         Storage::fake('public');
         Storage::fake('local');
@@ -132,13 +140,19 @@ class FiturBaruTest extends TestCase
         ]);
         $item->update(['status' => 'diproses']);
 
-        // Sebelum verifikasi, tombol WhatsApp belum muncul
+        // Sebelum mencatat identitas, tombol WhatsApp belum muncul
         $this->actingAs($pengklaim)->get(route('items.show', $item))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('wa_url', null)
-                ->where('klaim_saya.identitas_status', null));
+                ->where('klaim_saya.identitas_tercatat', false));
 
         $this->actingAs($pengklaim)->get(route('verifikasi.create', $claim))->assertOk();
+
+        // Validasi server: jenis kartu hanya ktp/ktm dan dua foto wajib
+        $this->actingAs($pengklaim)->post(route('verifikasi.store', $claim), [
+            'jenis_kartu' => 'sim',
+            'setuju' => true,
+        ])->assertSessionHasErrors(['jenis_kartu', 'kartu', 'selfie']);
 
         // Persetujuan pemakaian data wajib
         $this->actingAs($pengklaim)->post(route('verifikasi.store', $claim), [
@@ -148,55 +162,74 @@ class FiturBaruTest extends TestCase
             'setuju' => false,
         ])->assertSessionHasErrors('setuju');
 
+        // Satu kartu (KTP) + selfie cukup; status otomatis "tercatat"
         $this->actingAs($pengklaim)->post(route('verifikasi.store', $claim), [
             'jenis_kartu' => 'ktp',
             'kartu' => UploadedFile::fake()->image('kartu.jpg'),
             'selfie' => UploadedFile::fake()->image('selfie.jpg'),
             'setuju' => true,
-        ])->assertRedirect();
+        ])->assertRedirect(route('items.show', $item));
 
         $verifikasi = VerifikasiIdentitas::where('claim_id', $claim->id)->firstOrFail();
-        $this->assertSame('menunggu', $verifikasi->status);
+        $this->assertSame('tercatat', $verifikasi->status);
         Storage::disk('local')->assertExists($verifikasi->path_kartu);
         Storage::disk('local')->assertExists($verifikasi->path_selfie);
         Storage::disk('public')->assertMissing($verifikasi->path_kartu);
 
-        // Berkas hanya untuk admin
-        $this->actingAs($pengklaim)->get(route('admin.verifikasi.berkas', [$verifikasi->id, 'kartu']))->assertForbidden();
-        $this->actingAs($admin)->get(route('admin.verifikasi.berkas', [$verifikasi->id, 'kartu']))->assertOk();
-
-        // Penemu hanya melihat status terverifikasi setelah admin menerima
-        $this->actingAs($admin)->patch(route('admin.verifikasi.putuskan', $verifikasi), [
-            'status' => 'ditolak',
-        ])->assertSessionHasErrors('alasan');
-
-        $this->actingAs($admin)->patch(route('admin.verifikasi.putuskan', $verifikasi), [
-            'status' => 'diterima',
-        ])->assertRedirect();
-        $this->assertSame('diterima', $verifikasi->fresh()->status);
-        $this->assertSame($admin->id, $verifikasi->fresh()->diperiksa_oleh);
-
-        // Tombol WhatsApp aktif untuk pengklaim
+        // Tombol WhatsApp langsung aktif tanpa persetujuan admin
         $this->actingAs($pengklaim)->get(route('items.show', $item))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('klaim_saya.identitas_status', 'diterima')
+                ->where('klaim_saya.identitas_tercatat', true)
                 ->whereNot('wa_url', null));
 
-        // Penemu melihat status identitas tanpa path berkas
+        // Berkas hanya untuk admin
+        $this->actingAs($pengklaim)->get(route('admin.verifikasi.berkas', [$verifikasi->id, 'kartu']))->assertForbidden();
+
+        // Admin melihat arsip, membuka berkas -> tercatat di log_akses
+        $this->actingAs($admin)->get(route('admin.verifikasi.show', $verifikasi))->assertOk();
+        $this->actingAs($admin)->get(route('admin.verifikasi.berkas', [$verifikasi->id, 'kartu']))->assertOk();
+        $this->assertDatabaseHas('log_akses', [
+            'admin_id' => $admin->id,
+            'objek' => 'verifikasi_identitas',
+            'objek_id' => $verifikasi->id,
+        ]);
+
+        // Penemu hanya melihat "Identitas tercatat" dan nama, tanpa file
         $this->actingAs($penemu)->get(route('items.show', $item))
             ->assertInertia(fn (Assert $page) => $page
-                ->where('klaim.0.identitas_terverifikasi', true)
+                ->where('klaim.0.identitas_tercatat', true)
                 ->missing('klaim.0.path_kartu')
                 ->missing('klaim.0.verifikasi'));
+
+        // Tandai mencurigakan wajib catatan
+        $this->actingAs($admin)->patch(route('admin.verifikasi.tandai', $verifikasi), [])
+            ->assertSessionHasErrors('catatan');
+        $this->actingAs($admin)->patch(route('admin.verifikasi.tandai', $verifikasi), [
+            'catatan' => 'Kartu tidak sesuai',
+        ])->assertRedirect();
+        $this->assertSame('mencurigakan', $verifikasi->fresh()->status);
+
+        // Pengklaim bertanda mencurigakan tidak bisa mengajukan klaim baru
+        $item2 = $this->item($penemu, ['nama' => 'HP hitam']);
+        $this->actingAs($pengklaim)->post(route('claims.store', $item2), ['jawaban' => 'Kucing'])
+            ->assertSessionHas('error');
+        $this->assertDatabaseMissing('claims', ['item_id' => $item2->id, 'user_id' => $pengklaim->id]);
+
+        // Hapus tanda -> boleh klaim lagi
+        $this->actingAs($admin)->patch(route('admin.verifikasi.hapusTanda', $verifikasi))->assertRedirect();
+        $this->assertSame('tercatat', $verifikasi->fresh()->status);
+        $this->actingAs($pengklaim)->post(route('claims.store', $item2), ['jawaban' => 'Kucing'])->assertRedirect();
+        $this->assertDatabaseHas('claims', ['item_id' => $item2->id, 'user_id' => $pengklaim->id]);
     }
 
-    public function test_complete_creates_archive_and_cleanup_keeps_archive(): void
+    public function test_complete_requires_proof_photo_creates_archive_and_cleanup_keeps_archive(): void
     {
         Storage::fake('public');
         Storage::fake('local');
 
         $penemu = User::factory()->create();
         $penerima = User::factory()->create();
+        $lain = User::factory()->create();
         $admin = User::factory()->create(['role' => 'admin']);
         $item = $this->item($penemu, [
             'foto' => json_encode(['items/foto.jpg']),
@@ -218,27 +251,54 @@ class FiturBaruTest extends TestCase
             'jenis_kartu' => 'ktm',
             'path_kartu' => 'verifikasi/kartu.jpg',
             'path_selfie' => 'verifikasi/selfie.jpg',
-            'status' => 'diterima',
+            'status' => 'tercatat',
         ]);
         Storage::disk('local')->put('verifikasi/kartu.jpg', 'k');
         Storage::disk('local')->put('verifikasi/selfie.jpg', 's');
 
+        // Foto bukti wajib
+        $this->actingAs($penemu)->post(route('items.selesai', $item), [
+            'penerima_id' => $penerima->id,
+        ])->assertSessionHasErrors('foto_bukti');
+
         // Penerima wajib dipilih dari klaim disetujui
-        $this->actingAs($penemu)->post(route('items.selesai', $item), [])
-            ->assertSessionHasErrors('penerima_id');
+        $this->actingAs($penemu)->post(route('items.selesai', $item), [
+            'foto_bukti' => UploadedFile::fake()->image('bukti.jpg'),
+        ])->assertSessionHasErrors('penerima_id');
 
         $this->actingAs($penemu)->post(route('items.selesai', $item), [
             'penerima_id' => $penerima->id,
+            'foto_bukti' => UploadedFile::fake()->image('bukti.jpg'),
         ])->assertRedirect(route('laporan.saya'));
 
         $item->refresh();
         $this->assertSame('selesai', $item->status);
         $this->assertNotNull($item->tanggal_selesai);
+        $this->assertNotEmpty($item->foto_bukti);
+        $pathBukti = $item->foto_bukti;
+        Storage::disk('local')->assertExists($pathBukti);
 
         $arsip = Arsip::where('item_id', $item->id)->firstOrFail();
         $this->assertSame($penerima->id, $arsip->penerima_id);
         $this->assertSame($penemu->id, $arsip->penemu_id);
         $this->assertSame(now()->format('Y-m'), $arsip->bulan_selesai);
+
+        // Foto bukti: hanya pemilik laporan dan admin
+        $this->actingAs($penemu)->get(route('items.foto-bukti', $item))->assertOk();
+        $this->actingAs($lain)->get(route('items.foto-bukti', $item))->assertForbidden();
+        $this->actingAs($admin)->get(route('items.foto-bukti', $item))->assertOk();
+        $this->assertDatabaseHas('log_akses', [
+            'admin_id' => $admin->id,
+            'objek' => 'foto_bukti',
+            'objek_id' => $item->id,
+        ]);
+        auth()->logout();
+        $this->get(route('items.foto-bukti', $item))->assertRedirect(route('login'));
+
+        // Penemu melihat foto bukti di riwayat laporan selesai
+        $this->actingAs($penemu)->get(route('laporan.saya'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('items.0.foto_bukti_url', route('items.foto-bukti', $item->id)));
 
         // Laporan selesai tidak masuk daftar utama, masuk tab Selesai
         $this->get(route('home'))
@@ -246,18 +306,40 @@ class FiturBaruTest extends TestCase
         $this->get(route('home', ['status' => 'selesai']))
             ->assertInertia(fn (Assert $page) => $page->where('items.data.0.id', $item->id));
 
-        // Laporkan masalah dan admin bisa membuka identitas penerima
+        // Laporkan masalah; admin membuka detail (tercatat di log), ubah status + catatan
         $this->actingAs($penemu)->post(route('items.masalah', $item), ['pesan' => 'Barang salah serah'])
             ->assertRedirect();
         $masalah = LaporanMasalah::firstOrFail();
+
         $this->actingAs($penerima)->get(route('admin.masalah.show', $masalah))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.masalah.show', $masalah))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('masalah.pesan', 'Barang salah serah')
-                ->where('verifikasi.id', $verifikasi->id));
+                ->where('verifikasi.id', $verifikasi->id)
+                ->where('foto_bukti_url', route('items.foto-bukti', $item->id)));
+        $this->assertDatabaseHas('log_akses', [
+            'admin_id' => $admin->id,
+            'objek' => 'laporan_masalah',
+            'objek_id' => $masalah->id,
+        ]);
 
-        // Lebih dari 30 hari: laporan, klaim, file identitas terhapus; arsip tetap
+        // Badge menu admin melihat jumlah laporan masalah berstatus baru
+        $this->actingAs($admin)->get(route('admin.statistik'))
+            ->assertInertia(fn (Assert $page) => $page->where('masalah_baru', 1));
+
+        $this->actingAs($admin)->patch(route('admin.masalah.update', $masalah), [
+            'status' => 'diproses',
+            'catatan' => 'Sedang dihubungi',
+        ])->assertRedirect();
+        $this->assertSame('diproses', $masalah->fresh()->status);
+        $this->assertSame('Sedang dihubungi', $masalah->fresh()->catatan);
+
+        $this->actingAs($admin)->patch(route('admin.masalah.update', $masalah), [
+            'status' => 'tidak-valid',
+        ])->assertSessionHasErrors('status');
+
+        // Lebih dari 30 hari: laporan, klaim, identitas, foto bukti terhapus; arsip tetap
         $item->update(['tanggal_selesai' => now()->subDays(31)]);
         $this->artisan('laporan:bersihkan-selesai')->assertSuccessful();
 
@@ -267,6 +349,7 @@ class FiturBaruTest extends TestCase
         Storage::disk('public')->assertMissing('items/foto.jpg');
         Storage::disk('local')->assertMissing('verifikasi/kartu.jpg');
         Storage::disk('local')->assertMissing('verifikasi/selfie.jpg');
+        Storage::disk('local')->assertMissing($pathBukti);
         $this->assertDatabaseHas('arsip', ['id' => $arsip->id, 'penerima_id' => $penerima->id]);
     }
 

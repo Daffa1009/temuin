@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\LogAkses;
 use App\Models\VerifikasiIdentitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -11,32 +12,45 @@ use Inertia\Inertia;
 
 class VerifikasiController extends Controller
 {
-    /** Daftar pengajuan verifikasi identitas. */
+    /** Arsip verifikasi identitas pengklaim (tanpa antrean persetujuan). */
     public function index(Request $request)
     {
         $status = $request->query('status');
-        $status = in_array($status, ['menunggu', 'diterima', 'ditolak'], true) ? $status : null;
+        $status = in_array($status, ['tercatat', 'mencurigakan'], true) ? $status : null;
+        $q = trim((string) $request->query('q', ''));
 
         $daftar = VerifikasiIdentitas::with([
             'claim:id,item_id,user_id,status',
             'claim.user:id,name,email',
             'claim.item:id,nama,jenis,status',
         ])
-            ->when($status, fn ($q, $nilai) => $q->where('status', $nilai))
+            ->when($status, fn ($query, $nilai) => $query->where('status', $nilai))
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($w) use ($q) {
+                    $w->whereHas('claim.user', fn ($u) => $u->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%"))
+                        ->orWhereHas('claim.item', fn ($i) => $i->where('nama', 'like', "%{$q}%"));
+                });
+            })
             ->latest('id')
             ->paginate(20)
             ->withQueryString();
 
         return Inertia::render('Admin/Verifikasi', [
             'daftar' => $daftar,
-            'filter' => ['status' => $status],
-            'jumlah_menunggu' => VerifikasiIdentitas::where('status', 'menunggu')->count(),
+            'filter' => [
+                'status' => $status,
+                'q' => $q !== '' ? mb_substr($q, 0, 60) : null,
+            ],
+            'jumlah_mencurigakan' => VerifikasiIdentitas::where('status', 'mencurigakan')->count(),
+            'jumlah_tercatat' => VerifikasiIdentitas::where('status', 'tercatat')->count(),
         ]);
     }
 
-    /** Detail berkas dan data klaim. */
-    public function show(VerifikasiIdentitas $verifikasi)
+    /** Detail berkas dan data klaim. Setiap akses admin dicatat di log_akses. */
+    public function show(Request $request, VerifikasiIdentitas $verifikasi)
     {
+        LogAkses::catat($request->user(), 'verifikasi_identitas', $verifikasi->id);
+
         $verifikasi->load([
             'claim:id,item_id,user_id,jawaban,status',
             'claim.user:id,name,email,no_whatsapp',
@@ -49,6 +63,7 @@ class VerifikasiController extends Controller
                 'id' => $verifikasi->id,
                 'jenis_kartu' => $verifikasi->jenis_kartu,
                 'status' => $verifikasi->status,
+                'catatan' => $verifikasi->catatan,
                 'alasan' => $verifikasi->alasan,
                 'waktu' => $verifikasi->created_at?->diffForHumans(),
                 'diunggah' => $verifikasi->created_at?->translatedFormat('d M Y H:i'),
@@ -77,44 +92,76 @@ class VerifikasiController extends Controller
         ]);
     }
 
-    /** Terima atau tolak verifikasi identitas. */
-    public function putuskan(Request $request, VerifikasiIdentitas $verifikasi)
+    /** Tandai identitas mencurigakan dengan catatan. */
+    public function tandai(Request $request, VerifikasiIdentitas $verifikasi)
     {
         $data = $request->validate([
-            'status' => ['required', Rule::in(['diterima', 'ditolak'])],
-            'alasan' => ['nullable', 'string', 'max:255', 'required_if:status,ditolak'],
+            'catatan' => ['required', 'string', 'max:255'],
         ], [
-            'status.required' => 'Pilih keputusan verifikasi.',
-            'status.in' => 'Keputusan verifikasi tidak valid.',
-            'alasan.required_if' => 'Alasan wajib diisi saat menolak verifikasi.',
-            'alasan.max' => 'Alasan maksimal 255 karakter.',
+            'catatan.required' => 'Catatan wajib diisi saat menandai mencurigakan.',
+            'catatan.max' => 'Catatan maksimal 255 karakter.',
         ], [
-            'status' => 'Keputusan',
-            'alasan' => 'Alasan',
+            'catatan' => 'Catatan',
         ]);
 
         $verifikasi->update([
-            'status' => $data['status'],
-            'alasan' => $data['status'] === 'ditolak' ? $data['alasan'] : null,
+            'status' => 'mencurigakan',
+            'catatan' => $data['catatan'],
             'diperiksa_oleh' => $request->user()->id,
         ]);
 
-        return back()->with(
-            'success',
-            $data['status'] === 'diterima'
-                ? 'Identitas pengklaim diterima. Tombol WhatsApp sekarang aktif untuk pengklaim.'
-                : 'Verifikasi identitas ditolak. Pengklaim bisa mengunggah ulang.'
-        );
+        return back()->with('success', 'Identitas pengklaim ditandai mencurigakan. Pengklaim tidak bisa mengajukan klaim baru sampai tanda dihapus.');
     }
 
-    /** Buka file identitas dari disk privat; hanya admin. */
-    public function berkas(VerifikasiIdentitas $verifikasi, string $jenis)
+    /** Hapus tanda mencurigakan sehingga pengklaim kembali normal. */
+    public function hapusTanda(Request $request, VerifikasiIdentitas $verifikasi)
+    {
+        $verifikasi->update([
+            'status' => 'tercatat',
+            'catatan' => null,
+            'diperiksa_oleh' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Tanda mencurigakan dihapus. Pengklaim kembali dapat mengajukan klaim.');
+    }
+
+    /**
+     * Kompatibilitas route lama PATCH admin/verifikasi/{verifikasi}.
+     * Mendukung aksi 'tandai'/'hapus' atau status 'mencurigakan'/'tercatat'.
+     */
+    public function putuskan(Request $request, VerifikasiIdentitas $verifikasi)
+    {
+        $aksi = $request->input('aksi');
+
+        if (! $aksi) {
+            $status = $request->input('status');
+            $aksi = in_array($status, ['mencurigakan'], true) ? 'tandai' : 'hapus';
+        }
+
+        if ($aksi === 'hapus' || $aksi === 'pulihkan') {
+            return $this->hapusTanda($request, $verifikasi);
+        }
+
+        if ($aksi === 'tandai') {
+            $catatan = $request->input('catatan', $request->input('alasan'));
+            $request->merge(['catatan' => $catatan]);
+
+            return $this->tandai($request, $verifikasi);
+        }
+
+        return back()->with('error', 'Aksi tidak dikenal. Gunakan tandai atau hapus tanda.');
+    }
+
+    /** Buka file identitas dari disk privat; hanya admin dan dicatat ke log_akses. */
+    public function berkas(Request $request, VerifikasiIdentitas $verifikasi, string $jenis)
     {
         abort_unless(in_array($jenis, ['kartu', 'selfie'], true), 404);
 
         $path = $jenis === 'kartu' ? $verifikasi->path_kartu : $verifikasi->path_selfie;
 
         abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        LogAkses::catat($request->user(), 'verifikasi_identitas', $verifikasi->id);
 
         return Storage::disk('local')->response($path, null, [
             'Cache-Control' => 'no-store, private',

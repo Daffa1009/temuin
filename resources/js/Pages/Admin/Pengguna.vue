@@ -5,7 +5,6 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
-import StatusBadge from '@/Components/StatusBadge.vue';
 import { waktuIndo } from '@/helpers';
 
 const props = defineProps({
@@ -14,8 +13,27 @@ const props = defineProps({
 });
 
 const q = ref(props.filters.q ?? '');
+const role = ref(props.filters.role ?? '');
+const status = ref(props.filters.status ?? '');
+
+const parameter = () =>
+    Object.fromEntries(
+        Object.entries({
+            q: q.value.trim() || undefined,
+            role: role.value || undefined,
+            status: status.value || undefined,
+        }).filter(([, v]) => v),
+    );
+
 const cari = () => {
-    router.get(route('admin.pengguna'), { q: q.value || undefined }, { preserveState: true, replace: true });
+    router.get(route('admin.pengguna'), parameter(), { preserveState: true, replace: true });
+};
+
+const reset = () => {
+    q.value = '';
+    role.value = '';
+    status.value = '';
+    router.get(route('admin.pengguna'), {}, { preserveState: true, replace: true });
 };
 
 const target = ref(null);
@@ -36,13 +54,28 @@ const ganti = () => {
             <h1 class="text-2xl font-extrabold text-gray-800">Kelola pengguna</h1>
             <p class="mt-1 text-sm text-gray-500">Nonaktifkan akun yang melanggar; akun nonaktif tidak bisa login.</p>
 
-            <form class="mt-5 flex gap-2" @submit.prevent="cari">
-                <input v-model="q" type="search" maxlength="60" class="input" placeholder="Cari nama, email, atau nomor WhatsApp..." aria-label="Cari pengguna" />
-                <button type="submit" class="btn btn-dark shrink-0">Cari</button>
+            <form class="card mt-5 space-y-3 !p-4" @submit.prevent="cari">
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <input v-model="q" type="search" maxlength="60" class="input" placeholder="Cari nama, email, atau nomor WhatsApp..." aria-label="Cari pengguna" />
+                    <button type="submit" class="btn btn-dark shrink-0">Terapkan</button>
+                </div>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <select v-model="role" class="input" aria-label="Filter peran pengguna">
+                        <option value="">Semua peran</option>
+                        <option value="user">Pengguna</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <select v-model="status" class="input" aria-label="Filter status pengguna">
+                        <option value="">Semua status</option>
+                        <option value="aktif">Aktif</option>
+                        <option value="nonaktif">Nonaktif</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-light" @click="reset">Reset filter</button>
             </form>
 
             <div class="mt-6 space-y-3">
-                <EmptyState v-if="users.data.length === 0" judul="Tidak ada pengguna" pesan="Belum ada pengguna yang cocok." ikon="user" />
+                <EmptyState v-if="users.data.length === 0" judul="Tidak ada pengguna" pesan="Belum ada pengguna yang cocok dengan filter." ikon="user" />
 
                 <div v-for="u in users.data" :key="u.id" class="card !p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">

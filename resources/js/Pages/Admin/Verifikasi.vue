@@ -1,23 +1,43 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import { waktuIndo } from '@/helpers';
 
-defineProps({
+const props = defineProps({
     daftar: Object,
     filter: Object,
-    jumlah_menunggu: Number,
+    jumlah_mencurigakan: Number,
+    jumlah_tercatat: Number,
 });
+
+const q = ref(props.filter.q ?? '');
+
+const cari = () => {
+    router.get(
+        route('admin.verifikasi'),
+        {
+            q: q.value || undefined,
+            status: props.filter.status || undefined,
+        },
+        { preserveState: true, replace: true },
+    );
+};
 
 const tab = [
     { nilai: null, nama: 'Semua' },
-    { nilai: 'menunggu', nama: 'Menunggu' },
-    { nilai: 'diterima', nama: 'Diterima' },
-    { nilai: 'ditolak', nama: 'Ditolak' },
+    { nilai: 'tercatat', nama: 'Tercatat' },
+    { nilai: 'mencurigakan', nama: 'Mencurigakan' },
 ];
+
+const tautan = (status) =>
+    route('admin.verifikasi', {
+        status: status || undefined,
+        q: props.filter.q || undefined,
+    });
 </script>
 
 <template>
@@ -26,39 +46,50 @@ const tab = [
     <AppLayout>
         <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 md:py-10">
             <h1 class="text-2xl font-extrabold text-gray-800">Verifikasi identitas</h1>
-            <p class="mt-1 text-sm text-gray-500">Periksa foto KTP/KTM dan selfie pengklaim. Berkas disimpan privat dan hanya bisa dibuka admin.</p>
+            <p class="mt-1 text-sm text-gray-500">
+                Arsip identitas pengklaim. Identitas langsung tercatat setelah pengklaim mengirim foto tanpa antrean persetujuan admin.
+                Setiap akses ke berkas oleh admin dicatat di Log Akses.
+            </p>
 
             <div class="mt-5 flex flex-wrap items-center gap-2">
                 <Link
                     v-for="t in tab"
                     :key="t.nama"
-                    :href="route('admin.verifikasi', t.nilai ? { status: t.nilai } : {})"
+                    :href="tautan(t.nilai)"
                     class="chip"
                     :class="{ 'chip-aktif': (filter.status ?? null) === t.nilai }"
                 >
                     {{ t.nama }}
-                    <span v-if="t.nilai === 'menunggu' && jumlah_menunggu > 0" class="rounded-full bg-amber-400 px-1.5 text-xs font-bold text-gray-900">{{ jumlah_menunggu }}</span>
+                    <span v-if="t.nilai === 'mencurigakan' && jumlah_mencurigakan > 0" class="rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">{{ jumlah_mencurigakan }}</span>
+                    <span v-else-if="t.nilai === 'tercatat' && jumlah_tercatat > 0" class="rounded-full bg-sky-100 px-1.5 text-xs font-bold text-sky-800">{{ jumlah_tercatat }}</span>
                 </Link>
             </div>
 
+            <form class="mt-4 flex gap-2" @submit.prevent="cari">
+                <input v-model="q" type="search" maxlength="60" class="input" placeholder="Cari nama/email pengklaim atau nama barang..." aria-label="Cari verifikasi identitas" />
+                <button type="submit" class="btn btn-dark shrink-0">Cari</button>
+            </form>
+
             <div class="mt-5 space-y-3">
-                <EmptyState v-if="daftar.data.length === 0" judul="Tidak ada verifikasi" pesan="Belum ada pengajuan verifikasi identitas pada filter ini." ikon="shield" />
+                <EmptyState v-if="daftar.data.length === 0" judul="Tidak ada data identitas" pesan="Belum ada identitas pengklaim yang cocok dengan filter ini." ikon="shield" />
 
                 <div v-for="v in daftar.data" :key="v.id" class="card !p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
                             <p class="truncate font-bold text-gray-800">{{ v.claim?.user?.name }}</p>
+                            <p class="truncate text-sm text-gray-500">{{ v.claim?.user?.email }}</p>
                             <p class="truncate text-sm text-gray-500">
                                 Klaim untuk <span class="font-semibold text-gray-700">{{ v.claim?.item?.nama }}</span>
                             </p>
                             <p class="mt-1 text-xs text-gray-400">
-                                {{ v.jenis_kartu?.toUpperCase() }} · Diunggah {{ waktuIndo(v.created_at) }}
+                                {{ v.jenis_kartu?.toUpperCase() }} · Dicatat {{ waktuIndo(v.created_at) }}
                             </p>
+                            <p v-if="v.status === 'mencurigakan' && v.catatan" class="mt-1 text-xs text-rose-700">Catatan: {{ v.catatan }}</p>
                         </div>
                         <div class="flex flex-col items-end gap-2">
                             <StatusBadge :tipe="v.status" />
                             <Link :href="route('admin.verifikasi.show', v.id)" class="btn btn-dark !px-3 !py-1.5">
-                                <Icon name="camera" class="h-4 w-4" /> Periksa berkas
+                                <Icon name="camera" class="h-4 w-4" /> Lihat berkas
                             </Link>
                         </div>
                     </div>

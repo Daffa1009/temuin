@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\Admin\ArsipController as AdminArsipController;
+use App\Http\Controllers\Admin\KlaimController as AdminKlaimController;
 use App\Http\Controllers\Admin\LaporanController as AdminLaporanController;
+use App\Http\Controllers\Admin\LogAksesController as AdminLogAksesController;
 use App\Http\Controllers\Admin\MasalahController as AdminMasalahController;
 use App\Http\Controllers\Admin\PenggunaController as AdminPenggunaController;
 use App\Http\Controllers\Admin\StatistikController as AdminStatistikController;
@@ -32,6 +35,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/items/{item}/masalah', [ItemController::class, 'laporkanMasalah'])->whereNumber('item')->name('items.masalah');
 
     Route::post('/items/{item}/klaim', [ClaimController::class, 'store'])->whereNumber('item')->name('claims.store');
+    // Foto bukti serah terima privat: hanya admin dan pemilik laporan
+    Route::get('/items/{item}/foto-bukti', [ItemController::class, 'fotoBukti'])->whereNumber('item')->name('items.foto-bukti');
     Route::get('/klaim-masuk', [ClaimController::class, 'masuk'])->name('claims.masuk');
     Route::get('/klaim-saya', [ClaimController::class, 'saya'])->name('claims.saya');
     Route::patch('/klaim/{claim}/setujui', [ClaimController::class, 'setujui'])->whereNumber('claim')->name('claims.setujui');
@@ -57,7 +62,14 @@ Route::middleware(['auth', 'admin'])
         Route::get('/statistik', AdminStatistikController::class)->name('statistik');
 
         Route::get('/laporan', [AdminLaporanController::class, 'index'])->name('laporan');
+        Route::get('/laporan/export', [AdminLaporanController::class, 'export'])->name('laporan.export');
         Route::delete('/laporan/{item}', [AdminLaporanController::class, 'destroy'])->whereNumber('item')->name('laporan.destroy');
+
+        Route::get('/klaim', [AdminKlaimController::class, 'index'])->name('klaim');
+        Route::get('/klaim/export', [AdminKlaimController::class, 'export'])->name('klaim.export');
+
+        Route::get('/arsip', [AdminArsipController::class, 'index'])->name('arsip');
+        Route::get('/arsip/export', [AdminArsipController::class, 'export'])->name('arsip.export');
 
         Route::get('/pengguna', [AdminPenggunaController::class, 'index'])->name('pengguna');
         Route::patch('/pengguna/{user}/aktif', [AdminPenggunaController::class, 'toggle'])->whereNumber('user')->name('pengguna.aktif');
@@ -65,12 +77,18 @@ Route::middleware(['auth', 'admin'])
         Route::get('/verifikasi', [AdminVerifikasiController::class, 'index'])->name('verifikasi');
         Route::get('/verifikasi/{verifikasi}', [AdminVerifikasiController::class, 'show'])->whereNumber('verifikasi')->name('verifikasi.show');
         Route::patch('/verifikasi/{verifikasi}', [AdminVerifikasiController::class, 'putuskan'])->whereNumber('verifikasi')->name('verifikasi.putuskan');
+        Route::patch('/verifikasi/{verifikasi}/tandai', [AdminVerifikasiController::class, 'tandai'])->whereNumber('verifikasi')->name('verifikasi.tandai');
+        Route::patch('/verifikasi/{verifikasi}/hapus-tanda', [AdminVerifikasiController::class, 'hapusTanda'])->whereNumber('verifikasi')->name('verifikasi.hapusTanda');
         Route::get('/verifikasi/{verifikasi}/berkas/{jenis}', [AdminVerifikasiController::class, 'berkas'])
             ->whereNumber('verifikasi')
             ->whereIn('jenis', ['kartu', 'selfie'])
             ->name('verifikasi.berkas');
 
+        Route::get('/masalah', [AdminMasalahController::class, 'index'])->name('masalah');
         Route::get('/masalah/{masalah}', [AdminMasalahController::class, 'show'])->whereNumber('masalah')->name('masalah.show');
+        Route::patch('/masalah/{masalah}', [AdminMasalahController::class, 'update'])->whereNumber('masalah')->name('masalah.update');
+
+        Route::get('/log-akses', [AdminLogAksesController::class, 'index'])->name('log');
     });
 
 // Detail laporan boleh dilihat tanpa login (WhatsApp tetap dilindungi di controller)

@@ -9,10 +9,12 @@ use Inertia\Inertia;
 
 class PenggunaController extends Controller
 {
-    /** Daftar pengguna dan status aktifnya. */
+    /** Daftar pengguna dengan pencarian, filter peran/status, dan pagination. */
     public function index(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
+        $role = in_array($request->query('role'), ['user', 'admin'], true) ? $request->query('role') : null;
+        $status = in_array($request->query('status'), ['aktif', 'nonaktif'], true) ? $request->query('status') : null;
 
         $users = User::query()
             ->withCount(['items', 'claims'])
@@ -23,13 +25,19 @@ class PenggunaController extends Controller
                         ->orWhere('no_whatsapp', 'like', "%{$q}%");
                 });
             })
+            ->when($role, fn ($query, $nilai) => $query->where('role', $nilai))
+            ->when($status, fn ($query, $nilai) => $query->where('aktif', $nilai === 'aktif'))
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
         return Inertia::render('Admin/Pengguna', [
             'users' => $users,
-            'filters' => ['q' => $q !== '' ? mb_substr($q, 0, 60) : null],
+            'filters' => [
+                'q' => $q !== '' ? mb_substr($q, 0, 60) : null,
+                'role' => $role,
+                'status' => $status,
+            ],
         ]);
     }
 

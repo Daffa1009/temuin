@@ -27,6 +27,15 @@ class ClaimController extends Controller
             return back()->with('error', 'Anda sudah mengajukan klaim untuk barang ini.');
         }
 
+        // Pengguna yang identitasnya ditandai mencurigakan tidak boleh klaim baru
+        $mencurigakan = $request->user()->claims()
+            ->whereHas('verifikasi', fn ($q) => $q->where('status', 'mencurigakan'))
+            ->exists();
+
+        if ($mencurigakan) {
+            return back()->with('error', 'Akun Anda ditandai mencurigakan oleh admin. Anda tidak dapat mengajukan klaim baru sampai tanda tersebut dihapus.');
+        }
+
         $data = $request->validate([
             'jawaban' => ['required', 'string', 'max:255'],
         ]);
@@ -58,7 +67,7 @@ class ClaimController extends Controller
                 'waktu' => $k->created_at->diffForHumans(),
                 'nama' => $k->user->name,
                 'identitas_status' => $k->verifikasi?->status,
-                'identitas_terverifikasi' => $k->verifikasi?->status === 'diterima',
+                'identitas_tercatat' => (bool) $k->verifikasi,
                 'item' => [
                     'id' => $k->item->id,
                     'nama' => $k->item->nama,
@@ -67,8 +76,9 @@ class ClaimController extends Controller
                     'pertanyaan' => $k->item->pertanyaan_verifikasi,
                     'jawaban_asli' => $k->item->jawaban_verifikasi,
                 ],
-                // Penemu hanya melihat status identitas, bukan file KTP/selfie
-                'wa_url' => $k->status === 'disetujui' && $k->verifikasi?->status === 'diterima'
+                // Penemu hanya melihat status identitas, bukan file KTP/selfie.
+                // Begitu identitas tercatat, tombol WhatsApp langsung aktif.
+                'wa_url' => $k->status === 'disetujui' && $k->verifikasi
                     ? $k->user->linkWa("Halo {$k->user->name}, saya pemilik laporan \"{$k->item->nama}\" di Temu.In. Klaim Anda sudah saya setujui.")
                     : null,
                 'bisa_batalkan' => $k->status === 'disetujui' && $k->item->status !== 'selesai',
@@ -83,7 +93,7 @@ class ClaimController extends Controller
         $klaim = Claim::with([
             'item:id,user_id,nama,foto,lokasi,status',
             'item.user:id,name,no_whatsapp',
-            'verifikasi:id,claim_id,status,alasan',
+            'verifikasi:id,claim_id,status,catatan',
         ])
             ->where('user_id', $request->user()->id)
             ->latest('id')
@@ -94,9 +104,10 @@ class ClaimController extends Controller
                 'jawaban' => $k->jawaban,
                 'waktu' => $k->created_at->diffForHumans(),
                 'identitas_status' => $k->verifikasi?->status,
-                'identitas_alasan' => $k->verifikasi?->alasan,
-                'perlu_verifikasi' => $k->status === 'disetujui' && $k->verifikasi?->status !== 'diterima',
-                'verifikasi_url' => $k->status === 'disetujui' && $k->verifikasi?->status !== 'diterima'
+                'identitas_catatan' => $k->verifikasi?->catatan,
+                'identitas_tercatat' => (bool) $k->verifikasi,
+                'perlu_verifikasi' => $k->status === 'disetujui' && ! $k->verifikasi,
+                'verifikasi_url' => $k->status === 'disetujui' && ! $k->verifikasi
                     ? route('verifikasi.create', $k->id)
                     : null,
                 'item' => [
@@ -107,8 +118,8 @@ class ClaimController extends Controller
                     'foto_url' => $k->item->foto_url,
                     'penemu' => $k->item->user->name,
                 ],
-                // Tombol WhatsApp hanya aktif setelah admin menerima verifikasi identitas
-                'wa_url' => $k->status === 'disetujui' && $k->verifikasi?->status === 'diterima'
+                // Tombol WhatsApp aktif otomatis setelah identitas tercatat
+                'wa_url' => $k->status === 'disetujui' && $k->verifikasi
                     ? $k->item->user->linkWa("Halo {$k->item->user->name}, klaim saya atas barang temuan \"{$k->item->nama}\" di Temu.In sudah disetujui. Kapan kita bisa bertemu?")
                     : null,
             ]);
@@ -134,7 +145,7 @@ class ClaimController extends Controller
             $claim->item->update(['status' => 'diproses']);
         });
 
-        return back()->with('success', 'Klaim disetujui. Pengklaim perlu verifikasi identitas sebelum tombol WhatsApp aktif.');
+        return back()->with('success', 'Klaim disetujui. Tombol WhatsApp pengklaim aktif setelah identitasnya tercatat.');
     }
 
     public function tolak(Request $request, Claim $claim)

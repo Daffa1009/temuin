@@ -10,7 +10,12 @@ class VerifikasiIdentitas extends Model
 
     protected $fillable = [
         'claim_id', 'jenis_kartu', 'path_kartu', 'path_selfie',
-        'status', 'alasan', 'diperiksa_oleh',
+        'status', 'alasan', 'catatan', 'diperiksa_oleh',
+    ];
+
+    // Alur baru: identitas langsung tercatat setelah foto dikirim
+    protected $attributes = [
+        'status' => 'tercatat',
     ];
 
     /** Path file disimpan di disk privat; jangan pernah dikirim ke browser. */

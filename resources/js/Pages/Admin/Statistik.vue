@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import BarChart from '@/Components/BarChart.vue';
+import Icon from '@/Components/Icon.vue';
 
 defineProps({
     kartu: Object,
@@ -16,16 +17,38 @@ const daftarKartu = [
     { kunci: 'selesai', judul: 'Selesai' },
     { kunci: 'klaim_menunggu', judul: 'Klaim menunggu' },
 ];
+
+const tanggalCetak = new Date().toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+});
+
+const cetak = () => window.print();
 </script>
 
 <template>
     <Head title="Statistik Admin" />
 
     <AppLayout>
+        <!-- Judul khusus saat dicetak / disimpan sebagai PDF -->
+        <div class="print-only mx-auto max-w-6xl px-4 pt-6">
+            <h1 class="text-2xl font-extrabold text-gray-900">Statistik Temu.In</h1>
+            <p class="mt-1 text-sm text-gray-600">Dicetak pada {{ tanggalCetak }}</p>
+        </div>
+
         <section class="bg-gray-800 pb-10 pt-8">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
-                <h1 class="text-2xl font-extrabold text-white sm:text-3xl">Statistik</h1>
-                <p class="mt-1 text-sm text-gray-400">Ringkasan seluruh laporan dan arsip Temu.In.</p>
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h1 class="text-2xl font-extrabold text-white sm:text-3xl">Statistik</h1>
+                        <p class="mt-1 text-sm text-gray-400">Ringkasan seluruh laporan dan arsip Temu.In.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary no-print" @click="cetak">
+                        <Icon name="download" class="h-4 w-4" /> Cetak / Simpan PDF
+                    </button>
+                </div>
 
                 <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
                     <div v-for="c in daftarKartu" :key="c.kunci" class="rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 sm:p-5">

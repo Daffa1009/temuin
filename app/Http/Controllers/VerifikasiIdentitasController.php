@@ -18,7 +18,7 @@ class VerifikasiIdentitasController extends Controller
         abort_if($claim->item->status === 'selesai', 403, 'Laporan sudah selesai.');
     }
 
-    /** Halaman unggah KTP/KTM + selfie (hanya lewat kamera). */
+    /** Halaman pencatatan identitas (pilih satu kartu + selfie, hanya lewat kamera). */
     public function create(Request $request, Claim $claim)
     {
         $this->pastikanBoleh($request, $claim);
@@ -35,26 +35,25 @@ class VerifikasiIdentitasController extends Controller
             ],
             'verifikasi' => $verifikasi ? [
                 'status' => $verifikasi->status,
-                'alasan' => $verifikasi->alasan,
+                'catatan' => $verifikasi->catatan,
                 'jenis_kartu' => $verifikasi->jenis_kartu,
                 'diunggah' => $verifikasi->created_at?->diffForHumans(),
             ] : null,
         ]);
     }
 
-    /** Simpan foto kartu dan selfie ke disk privat. */
+    /**
+     * Simpan foto kartu dan selfie ke disk privat.
+     * Status langsung "tercatat" (tanpa antrean admin) sehingga tombol WhatsApp aktif.
+     */
     public function store(Request $request, Claim $claim)
     {
         $this->pastikanBoleh($request, $claim);
 
         $verifikasi = $claim->verifikasi;
 
-        if ($verifikasi?->status === 'menunggu') {
-            return back()->with('error', 'Verifikasi identitas Anda sedang diperiksa admin.');
-        }
-
-        if ($verifikasi?->status === 'diterima') {
-            return back()->with('success', 'Identitas Anda sudah terverifikasi.');
+        if ($verifikasi) {
+            return back()->with('success', 'Identitas Anda sudah tercatat. Tombol WhatsApp sudah aktif di halaman laporan.');
         }
 
         $data = $request->validate([
@@ -63,8 +62,8 @@ class VerifikasiIdentitasController extends Controller
             'selfie' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:1024'],
             'setuju' => ['accepted'],
         ], [
-            'jenis_kartu.required' => 'Pilih KTP atau KTM.',
-            'jenis_kartu.in' => 'Jenis kartu tidak valid.',
+            'jenis_kartu.required' => 'Pilih salah satu jenis kartu: KTP atau KTM.',
+            'jenis_kartu.in' => 'Jenis kartu wajib KTP atau KTM.',
             'kartu.required' => 'Foto kartu wajib diambil lewat kamera.',
             'kartu.image' => 'Foto kartu harus berupa gambar.',
             'kartu.mimes' => 'Foto kartu harus berformat JPG atau PNG.',
@@ -84,33 +83,21 @@ class VerifikasiIdentitasController extends Controller
         $pathKartu = $request->file('kartu')->store("verifikasi/{$claim->id}", 'local');
         $pathSelfie = $request->file('selfie')->store("verifikasi/{$claim->id}", 'local');
 
-        // Ganti berkas lama kalau ini pengiriman ulang setelah ditolak
-        if ($verifikasi) {
-            foreach ([$verifikasi->path_kartu, $verifikasi->path_selfie] as $lama) {
-                if ($lama) {
-                    Storage::disk('local')->delete($lama);
-                }
-            }
-
-            $verifikasi->update([
-                'jenis_kartu' => $data['jenis_kartu'],
-                'path_kartu' => $pathKartu,
-                'path_selfie' => $pathSelfie,
-                'status' => 'menunggu',
-                'alasan' => null,
-                'diperiksa_oleh' => null,
-            ]);
-        } else {
-            $claim->verifikasi()->create([
-                'jenis_kartu' => $data['jenis_kartu'],
-                'path_kartu' => $pathKartu,
-                'path_selfie' => $pathSelfie,
-                'status' => 'menunggu',
-            ]);
+        if (! $pathKartu || ! $pathSelfie) {
+            return back()->with('error', 'Foto gagal disimpan. Silakan ambil ulang foto kartu dan selfie.');
         }
+
+        $claim->verifikasi()->create([
+            'jenis_kartu' => $data['jenis_kartu'],
+            'path_kartu' => $pathKartu,
+            'path_selfie' => $pathSelfie,
+            'status' => 'tercatat',
+            'alasan' => null,
+            'catatan' => null,
+        ]);
 
         return redirect()
             ->route('items.show', $claim->item_id)
-            ->with('success', 'Verifikasi identitas terkirim. Tunggu pemeriksaan admin.');
+            ->with('success', 'Identitas tercatat. Tombol WhatsApp ke penemu sekarang aktif.');
     }
 }

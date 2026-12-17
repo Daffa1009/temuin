@@ -8,7 +8,7 @@ class LaporanMasalah extends Model
 {
     protected $table = 'laporan_masalah';
 
-    protected $fillable = ['arsip_id', 'user_id', 'pesan', 'status'];
+    protected $fillable = ['arsip_id', 'user_id', 'pesan', 'status', 'catatan'];
 
     public function arsip()
     {

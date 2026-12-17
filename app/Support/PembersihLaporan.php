@@ -21,6 +21,11 @@ class PembersihLaporan
             Storage::disk('public')->delete($foto);
         }
 
+        // Foto bukti serah terima ada di disk privat
+        if ($item->foto_bukti) {
+            Storage::disk('local')->delete($item->foto_bukti);
+        }
+
         // File identitas ada di disk privat; hapus sebelum klaim ikut terhapus
         $item->loadMissing('claims.verifikasi');
 

@@ -102,12 +102,13 @@ class ItemController extends Controller
         // Klaim milik pengunjung ini pada laporan ini (kalau ada)
         $klaimSaya = $user
             ? $item->claims()
-                ->with('verifikasi:id,claim_id,status,alasan')
+                ->with('verifikasi:id,claim_id,status,catatan')
                 ->where('user_id', $user->id)
                 ->first(['id', 'jawaban', 'status'])
             : null;
 
         $identitasSaya = $klaimSaya?->verifikasi?->status;
+        $identitasTercatat = (bool) $klaimSaya?->verifikasi;
 
         // Diambil terpisah (bukan relasi di $item) supaya nomor WA tidak ikut terkirim ke browser
         $penemu = $item->user()->first(['id', 'name', 'no_whatsapp']);
@@ -119,8 +120,8 @@ class ItemController extends Controller
                 $waUrl = $penemu->linkWa(
                     "Halo {$penemu->name}, saya menemukan barang yang Anda laporkan hilang di Temu.In: {$item->nama}."
                 );
-            } elseif ($klaimSaya?->status === 'disetujui' && $identitasSaya === 'diterima') {
-                // Barang temuan: baru setelah klaim disetujui DAN identitas diverifikasi admin
+            } elseif ($klaimSaya?->status === 'disetujui' && $klaimSaya->verifikasi) {
+                // Barang temuan: aktif setelah klaim disetujui dan identitas tercatat (tanpa antrean admin)
                 $waUrl = $penemu->linkWa(
                     "Halo {$penemu->name}, klaim saya atas barang temuan \"{$item->nama}\" di Temu.In sudah disetujui. Kapan kita bisa bertemu?"
                 );
@@ -136,10 +137,15 @@ class ItemController extends Controller
                 'jawaban' => $klaimSaya->jawaban,
                 'status' => $klaimSaya->status,
                 'identitas_status' => $identitasSaya,
-                'identitas_alasan' => $klaimSaya->verifikasi?->alasan,
+                'identitas_catatan' => $klaimSaya->verifikasi?->catatan,
+                'identitas_tercatat' => $identitasTercatat,
                 'verifikasi_url' => route('verifikasi.create', $klaimSaya->id),
             ] : null,
             'wa_url' => $waUrl,
+            // Foto bukti privat: hanya pemilik laporan dan admin yang mendapat tautan
+            'foto_bukti_url' => ($pemilik || ($user && $user->isAdmin())) && $item->foto_bukti
+                ? route('items.foto-bukti', $item->id)
+                : null,
         ];
 
         if ($pemilik) {
@@ -158,9 +164,9 @@ class ItemController extends Controller
                     'status' => $k->status,
                     'nama' => $k->user->name,
                     'identitas_status' => $k->verifikasi?->status,
-                    'identitas_terverifikasi' => $k->verifikasi?->status === 'diterima',
-                    // WhatsApp baru aktif setelah identitas pengklaim diverifikasi admin
-                    'wa_url' => $k->status === 'disetujui' && $k->verifikasi?->status === 'diterima'
+                    'identitas_tercatat' => (bool) $k->verifikasi,
+                    // Penemu hanya melihat status identitas, bukan file KTP/selfie
+                    'wa_url' => $k->status === 'disetujui' && $k->verifikasi
                         ? $k->user->linkWa("Halo {$k->user->name}, saya pemilik laporan \"{$item->nama}\" di Temu.In. Klaim Anda sudah saya setujui.")
                         : null,
                     'waktu' => $k->created_at->diffForHumans(),
@@ -257,7 +263,7 @@ class ItemController extends Controller
     {
         $items = $request->user()->items()
             ->select([
-                'id', 'jenis', 'nama', 'kategori', 'lokasi', 'foto', 'status',
+                'id', 'jenis', 'nama', 'kategori', 'lokasi', 'foto', 'foto_bukti', 'status',
                 'tanggal_selesai', 'created_at',
             ])
             ->withCount(['claims as klaim_menunggu' => fn ($q) => $q->where('status', 'menunggu')])
@@ -276,6 +282,7 @@ class ItemController extends Controller
                 'lokasi' => $item->lokasi,
                 'status' => $item->status,
                 'foto_url' => $item->foto_url,
+                'foto_bukti_url' => $item->foto_bukti ? route('items.foto-bukti', $item->id) : null,
                 'waktu' => $item->waktu,
                 'tanggal_selesai' => $item->tanggal_selesai?->toDateString(),
                 'klaim_menunggu' => $item->klaim_menunggu,
@@ -381,16 +388,23 @@ class ItemController extends Controller
         $this->pastikanPemilik($request, $item);
         abort_if($item->status === 'selesai', 403, 'Laporan ini sudah selesai.');
 
-        $request->validate([
+        $data = $request->validate([
             'penerima_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
+            // Foto bukti serah terima wajib diambil langsung lewat kamera
+            'foto_bukti' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:1024'],
         ], [
             'penerima_id.exists' => 'Penerima yang dipilih tidak valid.',
+            'foto_bukti.required' => 'Foto bukti serah terima wajib diambil lewat kamera.',
+            'foto_bukti.image' => 'Foto bukti harus berupa gambar.',
+            'foto_bukti.mimes' => 'Foto bukti harus berformat JPG atau PNG.',
+            'foto_bukti.max' => 'Foto bukti maksimal 1 MB.',
         ], [
             'penerima_id' => 'Penerima',
+            'foto_bukti' => 'Foto bukti serah terima',
         ]);
 
         $disetujui = $item->claims()->where('status', 'disetujui')->pluck('user_id');
-        $penerimaId = $request->filled('penerima_id') ? (int) $request->penerima_id : null;
+        $penerimaId = $request->filled('penerima_id') ? (int) $data['penerima_id'] : null;
 
         // Barang temuan dengan klaim disetujui wajib memilih penerima akhir
         if ($item->jenis === 'temuan' && $disetujui->isNotEmpty()) {
@@ -411,10 +425,19 @@ class ItemController extends Controller
             $penerimaId = null;
         }
 
-        DB::transaction(function () use ($item, $penerimaId) {
+        $pathBukti = $request->file('foto_bukti')->store('foto-bukti', 'local');
+
+        if (! $pathBukti) {
+            throw ValidationException::withMessages([
+                'foto_bukti' => 'Foto bukti gagal disimpan. Silakan ambil ulang foto.',
+            ]);
+        }
+
+        DB::transaction(function () use ($item, $penerimaId, $pathBukti) {
             $item->update([
                 'status' => 'selesai',
                 'tanggal_selesai' => now(),
+                'foto_bukti' => $pathBukti,
             ]);
 
             Arsip::create([
@@ -430,6 +453,34 @@ class ItemController extends Controller
         });
 
         return redirect()->route('laporan.saya')->with('success', 'Laporan ditutup. Terima kasih sudah mengembalikan barang!');
+    }
+
+    /**
+     * Foto bukti serah terima (disk privat).
+     * Hanya admin dan pemilik laporan yang boleh membuka; pengguna lain 403.
+     */
+    public function fotoBukti(Request $request, Item $item)
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user && ($user->isAdmin() || $item->user_id === $user->id),
+            403,
+            'Anda tidak berhak membuka foto bukti ini.'
+        );
+
+        abort_unless(
+            $item->foto_bukti && Storage::disk('local')->exists($item->foto_bukti),
+            404
+        );
+
+        if ($user->isAdmin()) {
+            \App\Models\LogAkses::catat($user, 'foto_bukti', $item->id);
+        }
+
+        return Storage::disk('local')->response($item->foto_bukti, null, [
+            'Cache-Control' => 'no-store, private',
+        ]);
     }
 
     /** Penemu melaporkan masalah atas laporan selesai (maksimal 30 hari). */

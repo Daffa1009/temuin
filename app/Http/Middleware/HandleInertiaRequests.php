@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Claim;
+use App\Models\LaporanMasalah;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -48,6 +49,10 @@ class HandleInertiaRequests extends Middleware
                 ? Claim::where('status', 'menunggu')
                     ->whereHas('item', fn ($q) => $q->where('user_id', $user->id))
                     ->count()
+                : 0,
+            // Badge angka di menu admin untuk Laporan Masalah berstatus baru
+            'masalah_baru' => fn () => $user && $user->isAdmin()
+                ? LaporanMasalah::where('status', 'baru')->count()
                 : 0,
         ];
     }

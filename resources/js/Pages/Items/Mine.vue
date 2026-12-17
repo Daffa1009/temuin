@@ -1,11 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
-import InputError from '@/Components/InputError.vue';
+import SelesaiFlow from '@/Components/SelesaiFlow.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import { tanggalIndo } from '@/helpers';
 
@@ -20,26 +20,13 @@ const hapus = () => {
     tutupHapus();
 };
 
-// Barang sudah kembali: pilih penerima akhir dari klaim yang disetujui
+// Barang sudah kembali: alur pilih penerima -> foto bukti -> konfirmasi
 const selesai = ref({ tampil: false, item: null });
-const formSelesai = useForm({ penerima_id: '' });
-
-const perluPenerima = computed(
-    () => selesai.value.item?.jenis === 'temuan' && (selesai.value.item?.klaim_disetujui?.length ?? 0) > 0,
-);
-
 const bukaSelesai = (item) => {
-    formSelesai.reset();
-    formSelesai.clearErrors();
     selesai.value = { tampil: true, item };
 };
-const kirimSelesai = () => {
-    formSelesai.post(route('items.selesai', selesai.value.item.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            selesai.value.tampil = false;
-        },
-    });
+const tutupSelesai = () => {
+    selesai.value.tampil = false;
 };
 </script>
 
@@ -76,9 +63,17 @@ const kirimSelesai = () => {
                             {{ item.kategori }} · {{ item.lokasi }} · {{ item.status === 'selesai' && item.tanggal_selesai ? `Selesai ${tanggalIndo(item.tanggal_selesai)}` : item.waktu }}
                         </p>
 
+                        <!-- Foto bukti serah terima untuk penemu pada laporan selesai -->
+                        <div v-if="item.status === 'selesai' && item.foto_bukti_url" class="mt-3 rounded-xl bg-gray-50 p-2">
+                            <p class="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Foto bukti serah terima</p>
+                            <a :href="item.foto_bukti_url" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg bg-gray-100">
+                                <img :src="item.foto_bukti_url" :alt="`Foto bukti ${item.nama}`" loading="lazy" class="max-h-48 w-full object-contain" />
+                            </a>
+                        </div>
+
                         <div class="mt-3 flex flex-wrap gap-2">
                             <Link v-if="item.status === 'aktif'" :href="route('items.edit', item.id)" class="btn btn-light !px-3 !py-1.5"><Icon name="pencil" class="h-4 w-4" /> Edit</Link>
-                            <button v-if="item.status !== 'selesai'" type="button" class="btn btn-dark !px-3 !py-1.5" @click="bukaSelesai(item)"><Icon name="check" class="h-4 w-4" /> Sudah kembali</button>
+                            <button v-if="item.status !== 'selesai'" type="button" class="btn btn-dark !px-3 !py-1.5" @click="bukaSelesai(item)"><Icon name="check" class="h-4 w-4" /> Barang sudah kembali</button>
                             <button type="button" class="btn btn-light !px-3 !py-1.5 text-rose-600" aria-label="Hapus" @click="tanyaHapus(item)"><Icon name="trash" class="h-4 w-4" /></button>
                         </div>
                     </div>
@@ -96,31 +91,11 @@ const kirimSelesai = () => {
             @batal="tutupHapus"
         />
 
-        <ConfirmModal
+        <SelesaiFlow
             :show="selesai.tampil"
-            judul="Barang sudah kembali?"
-            pesan="Pastikan barang sudah diserahkan ke pemilik yang tepat. Setelah ini laporan ditutup."
-            tombol="Ya, tutup laporan"
-            :memproses="formSelesai.processing"
-            :nonaktif="perluPenerima && !formSelesai.penerima_id"
-            @ya="kirimSelesai"
-            @batal="selesai.tampil = false"
-        >
-            <div v-if="perluPenerima" class="mt-4">
-                <p class="text-sm font-semibold text-gray-700">Pilih penerima akhir barang:</p>
-                <div class="mt-2 space-y-2">
-                    <label
-                        v-for="p in selesai.item.klaim_disetujui"
-                        :key="p.user_id"
-                        class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm"
-                        :class="formSelesai.penerima_id === p.user_id ? 'border-gray-800 bg-gray-50 font-bold text-gray-900' : 'border-gray-200 text-gray-700'"
-                    >
-                        <input v-model="formSelesai.penerima_id" type="radio" :value="p.user_id" name="penerima_id" class="border-gray-300 text-gray-800 focus:ring-lime-400" />
-                        {{ p.nama }}
-                    </label>
-                </div>
-                <InputError class="mt-1" :message="formSelesai.errors.penerima_id" />
-            </div>
-        </ConfirmModal>
+            :item="selesai.item"
+            :penerima="selesai.item?.klaim_disetujui ?? []"
+            @close="tutupSelesai"
+        />
     </AppLayout>
 </template>

@@ -5,6 +5,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Icon from '@/Components/Icon.vue';
 import InputError from '@/Components/InputError.vue';
+import SelesaiFlow from '@/Components/SelesaiFlow.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import { tanggalIndo } from '@/helpers';
 
@@ -15,6 +16,7 @@ const props = defineProps({
     klaim_saya: Object,
     wa_url: String,
     jawaban_asli: String,
+    foto_bukti_url: String,
     klaim: { type: Array, default: () => [] },
     penerima_pilihan: { type: Array, default: () => [] },
     bisa_lapor_masalah: { type: Boolean, default: false },
@@ -49,23 +51,10 @@ const jalankan = () => {
     tutup();
 };
 
-// ----- Barang sudah kembali: pilih penerima akhir -----
+// ----- Barang sudah kembali: pilih penerima -> foto bukti -> konfirmasi (SelesaiFlow) -----
 const selesaiTerbuka = ref(false);
-const formSelesai = useForm({ penerima_id: '' });
-const perluPenerima = computed(() => props.item.jenis === 'temuan' && props.penerima_pilihan.length > 0);
-
 const bukaSelesai = () => {
-    formSelesai.clearErrors();
-    formSelesai.penerima_id = '';
     selesaiTerbuka.value = true;
-};
-const kirimSelesai = () => {
-    formSelesai.post(route('items.selesai', props.item.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            selesaiTerbuka.value = false;
-        },
-    });
 };
 
 // ----- Laporkan masalah pada laporan selesai -----
@@ -93,7 +82,7 @@ const tanyaHapus = () =>
 const tanyaSetujui = (k) =>
     buka(
         'Setujui klaim ini?',
-        `Klaim dari ${k.nama} akan disetujui dan laporan berubah menjadi "Sedang diproses". Klaim lain tetap bisa masuk dan setiap pengklaim wajib verifikasi identitas.`,
+        `Klaim dari ${k.nama} akan disetujui dan laporan berubah menjadi "Sedang diproses". Klaim lain tetap bisa masuk dan pengklaim mencatat identitasnya sendiri.`,
         'Setujui',
         false,
         () => router.patch(route('claims.setujui', k.id), {}, { preserveScroll: true }),
@@ -227,6 +216,13 @@ const cta = computed(() => {
                                     <p class="font-bold">Barang sudah kembali</p>
                                     <p class="mt-1 text-xs text-emerald-800">Laporan ditutup. Data laporan akan dibersihkan otomatis setelah 30 hari, sedangkan arsip statistik tetap disimpan.</p>
 
+                                    <div v-if="foto_bukti_url" class="mt-3 rounded-xl bg-white p-2">
+                                        <p class="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Foto bukti serah terima</p>
+                                        <a :href="foto_bukti_url" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg bg-gray-100">
+                                            <img :src="foto_bukti_url" alt="Foto bukti serah terima" class="aspect-[4/3] w-full object-contain" />
+                                        </a>
+                                    </div>
+
                                     <template v-if="bisa_lapor_masalah">
                                         <button v-if="!sudah_lapor_masalah" type="button" class="btn btn-light mt-3 w-full" @click="bukaMasalah">
                                             <Icon name="shield" class="h-4 w-4" /> Laporkan masalah
@@ -256,17 +252,16 @@ const cta = computed(() => {
                                         <p class="text-xs text-gray-400">{{ k.waktu }}</p>
                                         <p class="mt-2 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-800">"{{ k.jawaban }}"</p>
 
-                                        <!-- Status verifikasi identitas (penemu tidak melihat file) -->
+                                        <!-- Status identitas (penemu tidak melihat file) -->
                                         <div v-if="k.status === 'disetujui'" class="mt-2">
                                             <span
-                                                v-if="k.identitas_terverifikasi"
-                                                class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800"
+                                                v-if="k.identitas_tercatat"
+                                                class="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-800"
                                             >
-                                                <Icon name="shield" class="h-3.5 w-3.5" /> Identitas terverifikasi
+                                                <Icon name="shield" class="h-3.5 w-3.5" /> Identitas tercatat
                                             </span>
                                             <span v-else class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
-                                                <Icon name="clock" class="h-3.5 w-3.5" />
-                                                {{ k.identitas_status === 'menunggu' ? 'Menunggu verifikasi identitas' : k.identitas_status === 'ditolak' ? 'Verifikasi identitas ditolak' : 'Belum verifikasi identitas' }}
+                                                <Icon name="clock" class="h-3.5 w-3.5" /> Belum mencatat identitas
                                             </span>
                                         </div>
 
@@ -335,36 +330,27 @@ const cta = computed(() => {
                                         <p class="text-sm text-gray-600">Jawabanmu belum cocok, atau barang sudah diserahkan ke orang lain.</p>
                                     </template>
                                     <template v-else>
-                                        <!-- Klaim disetujui: wajib verifikasi identitas -->
-                                        <template v-if="klaim_saya.identitas_status === 'diterima'">
-                                            <div class="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
-                                                <Icon name="shield" class="h-5 w-5" /> Identitas terverifikasi
+                                        <!-- Klaim disetujui: catat identitas lewat kamera -->
+                                        <template v-if="klaim_saya.identitas_tercatat">
+                                            <div class="flex items-center gap-2 rounded-xl bg-sky-50 p-3 text-sm font-semibold text-sky-900">
+                                                <Icon name="shield" class="h-5 w-5" /> Identitas tercatat
+                                            </div>
+                                            <div v-if="klaim_saya.identitas_status === 'mencurigakan'" class="rounded-xl bg-rose-50 p-3 text-xs text-rose-800">
+                                                <p class="font-bold">Akun Anda ditandai mencurigakan oleh admin.</p>
+                                                <p v-if="klaim_saya.identitas_catatan" class="mt-0.5">Catatan: {{ klaim_saya.identitas_catatan }}</p>
+                                                <p class="mt-0.5">Anda tidak dapat mengajukan klaim baru sampai tanda dihapus.</p>
                                             </div>
                                             <a v-if="wa_url" :href="wa_url" target="_blank" rel="noopener" class="btn btn-dark w-full">
                                                 <Icon name="whatsapp" class="h-5 w-5 text-green-400" /> Hubungi penemu via WhatsApp
                                             </a>
                                         </template>
-                                        <template v-else-if="klaim_saya.identitas_status === 'menunggu'">
-                                            <div class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                                                <p class="font-semibold">Verifikasi identitas sedang diperiksa admin.</p>
-                                                <p class="mt-1 text-xs">Tombol WhatsApp akan aktif setelah identitas diterima.</p>
-                                            </div>
-                                            <Link :href="klaim_saya.verifikasi_url" class="btn btn-light w-full">Lihat status verifikasi</Link>
-                                        </template>
-                                        <template v-else-if="klaim_saya.identitas_status === 'ditolak'">
-                                            <div class="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
-                                                <p class="font-semibold">Verifikasi identitas ditolak.</p>
-                                                <p v-if="klaim_saya.identitas_alasan" class="mt-1 text-xs">Alasan: {{ klaim_saya.identitas_alasan }}</p>
-                                            </div>
-                                            <Link :href="klaim_saya.verifikasi_url" class="btn btn-primary w-full">Unggah ulang verifikasi</Link>
-                                        </template>
                                         <template v-else>
                                             <div class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                                                <p class="font-semibold">Verifikasi identitas diperlukan.</p>
-                                                <p class="mt-1 text-xs">Foto KTP/KTM dan selfie sambil memegang kartu lewat kamera untuk mengaktifkan tombol WhatsApp.</p>
+                                                <p class="font-semibold">Identitas belum tercatat.</p>
+                                                <p class="mt-1 text-xs">Pilih satu kartu (KTP atau KTM), foto kartu itu dan selfie sambil memegang kartu lewat kamera.</p>
                                             </div>
                                             <Link :href="klaim_saya.verifikasi_url" class="btn btn-primary w-full">
-                                                <Icon name="shield" class="h-4 w-4" /> Verifikasi identitas
+                                                <Icon name="shield" class="h-4 w-4" /> Catat identitas
                                             </Link>
                                         </template>
                                     </template>
@@ -408,33 +394,8 @@ const cta = computed(() => {
         <!-- Konfirmasi umum -->
         <ConfirmModal :show="dialog.tampil" :judul="dialog.judul" :pesan="dialog.pesan" :tombol="dialog.tombol" :bahaya="dialog.bahaya" @ya="jalankan" @batal="tutup" />
 
-        <!-- Konfirmasi barang sudah kembali + pilih penerima -->
-        <ConfirmModal
-            :show="selesaiTerbuka"
-            judul="Barang sudah kembali?"
-            pesan="Pastikan barang sudah diserahkan ke pemilik yang tepat. Setelah ini laporan ditutup."
-            tombol="Ya, tutup laporan"
-            :memproses="formSelesai.processing"
-            :nonaktif="perluPenerima && !formSelesai.penerima_id"
-            @ya="kirimSelesai"
-            @batal="selesaiTerbuka = false"
-        >
-            <div v-if="perluPenerima" class="mt-4">
-                <p class="text-sm font-semibold text-gray-700">Pilih penerima akhir barang:</p>
-                <div class="mt-2 space-y-2">
-                    <label
-                        v-for="p in penerima_pilihan"
-                        :key="p.user_id"
-                        class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm"
-                        :class="formSelesai.penerima_id === p.user_id ? 'border-gray-800 bg-gray-50 font-bold text-gray-900' : 'border-gray-200 text-gray-700'"
-                    >
-                        <input v-model="formSelesai.penerima_id" type="radio" :value="p.user_id" name="penerima_id" class="border-gray-300 text-gray-800 focus:ring-lime-400" />
-                        {{ p.nama }}
-                    </label>
-                </div>
-                <InputError class="mt-1" :message="formSelesai.errors.penerima_id" />
-            </div>
-        </ConfirmModal>
+        <!-- Alur "Barang sudah kembali": penerima -> foto bukti -> konfirmasi -->
+        <SelesaiFlow :show="selesaiTerbuka" :item="item" :penerima="penerima_pilihan" @close="selesaiTerbuka = false" />
 
         <!-- Laporkan masalah -->
         <ConfirmModal

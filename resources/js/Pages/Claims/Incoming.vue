@@ -23,9 +23,8 @@ const batalkan = () => {
 };
 
 const labelIdentitas = {
-    menunggu: 'Menunggu verifikasi identitas',
-    diterima: 'Identitas terverifikasi',
-    ditolak: 'Verifikasi identitas ditolak',
+    tercatat: 'Identitas tercatat',
+    mencurigakan: 'Identitas tercatat',
 };
 </script>
 
@@ -72,14 +71,13 @@ const labelIdentitas = {
 
                     <div v-if="k.status === 'disetujui'" class="mt-3">
                         <span
-                            v-if="k.identitas_terverifikasi"
-                            class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800"
+                            v-if="k.identitas_tercatat"
+                            class="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-800"
                         >
-                            <Icon name="shield" class="h-3.5 w-3.5" /> Identitas terverifikasi
+                            <Icon name="shield" class="h-3.5 w-3.5" /> Identitas tercatat
                         </span>
                         <span v-else class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
-                            <Icon name="clock" class="h-3.5 w-3.5" />
-                            {{ labelIdentitas[k.identitas_status] ?? 'Belum verifikasi identitas' }}
+                            <Icon name="clock" class="h-3.5 w-3.5" /> Belum mencatat identitas
                         </span>
                     </div>
 
@@ -105,7 +103,7 @@ const labelIdentitas = {
         <ConfirmModal
             :show="!!dipilih"
             judul="Setujui klaim ini?"
-            :pesan="dipilih ? `Klaim dari ${dipilih.nama} disetujui dan laporan berubah menjadi Sedang diproses. Klaim lain tetap bisa masuk dan pengklaim wajib verifikasi identitas.` : ''"
+            :pesan="dipilih ? `Klaim dari ${dipilih.nama} disetujui dan laporan berubah menjadi Sedang diproses. Klaim lain tetap bisa masuk dan pengklaim mencatat identitasnya sendiri.` : ''"
             tombol="Setujui"
             @ya="setujui"
             @batal="dipilih = null"

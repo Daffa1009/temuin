@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Icon from '@/Components/Icon.vue';
 import InputError from '@/Components/InputError.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -9,31 +10,36 @@ import StatusBadge from '@/Components/StatusBadge.vue';
 const props = defineProps({ verifikasi: Object });
 
 const form = useForm({
-    status: props.verifikasi.status === 'ditolak' ? 'ditolak' : 'diterima',
-    alasan: props.verifikasi.alasan ?? '',
+    catatan: props.verifikasi.catatan ?? '',
 });
 
-const butuhAlasan = computed(() => form.status === 'ditolak');
-const bisaKirim = computed(() => !form.processing && (!butuhAlasan.value || form.alasan.trim().length > 0));
+const tandai = () => {
+    form.patch(route('admin.verifikasi.tandai', props.verifikasi.id), { preserveScroll: true });
+};
 
-const simpan = () => {
-    form.patch(route('admin.verifikasi.putuskan', props.verifikasi.id), { preserveScroll: true });
+const konfirmasiHapus = ref(false);
+const hapusTanda = () => {
+    router.patch(route('admin.verifikasi.hapusTanda', props.verifikasi.id), {}, {
+        preserveScroll: true,
+        onSuccess: () => (konfirmasiHapus.value = false),
+    });
 };
 </script>
 
 <template>
-    <Head title="Periksa Verifikasi Identitas" />
+    <Head title="Detail Verifikasi Identitas" />
 
     <AppLayout>
         <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 md:py-10">
             <Link :href="route('admin.verifikasi')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900">
-                <Icon name="back" class="h-4 w-4" /> Kembali ke daftar verifikasi
+                <Icon name="back" class="h-4 w-4" /> Kembali ke arsip verifikasi
             </Link>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h1 class="text-2xl font-extrabold text-gray-800">Periksa verifikasi identitas</h1>
+                <h1 class="text-2xl font-extrabold text-gray-800">Arsip verifikasi identitas</h1>
                 <StatusBadge :tipe="verifikasi.status" />
             </div>
+            <p class="mt-1 text-xs text-gray-500">Setiap pembukaan halaman dan berkas ini dicatat ke Log Akses admin.</p>
 
             <div class="mt-5 grid gap-4 sm:grid-cols-2">
                 <div class="card !p-4">
@@ -48,7 +54,7 @@ const simpan = () => {
                         {{ verifikasi.claim.item.nama }}
                     </Link>
                     <p class="text-sm text-gray-500">Status laporan: {{ verifikasi.claim.item.status }} · Klaim: {{ verifikasi.claim.status }}</p>
-                    <p class="mt-1 text-xs text-gray-400">Diunggah {{ verifikasi.diunggah }}</p>
+                    <p class="mt-1 text-xs text-gray-400">Dicatat {{ verifikasi.diunggah }} · Kartu {{ verifikasi.jenis_kartu.toUpperCase() }}</p>
                 </div>
             </div>
 
@@ -73,48 +79,38 @@ const simpan = () => {
                 </div>
             </div>
 
-            <div v-if="verifikasi.status !== 'menunggu'" class="mt-4 rounded-xl bg-gray-100 p-3 text-sm text-gray-700">
-                Keputusan saat ini: <span class="font-bold">{{ verifikasi.status }}</span>
-                <span v-if="verifikasi.diperiksa"> oleh {{ verifikasi.diperiksa }}</span>.
-                <span v-if="verifikasi.alasan"> Alasan: {{ verifikasi.alasan }}</span>
+            <!-- Tanda mencurigakan -->
+            <div v-if="verifikasi.status === 'mencurigakan'" class="card mt-5">
+                <h2 class="text-lg font-bold text-rose-700">Ditandai mencurigakan</h2>
+                <p class="mt-1 text-sm text-gray-600">Pengklaim tidak bisa mengajukan klaim baru sampai tanda ini dihapus.</p>
+                <p class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                    <span class="font-semibold">Catatan:</span> {{ verifikasi.catatan || '-' }}
+                </p>
+                <p v-if="verifikasi.diperiksa" class="mt-1 text-xs text-gray-400">Ditandai oleh {{ verifikasi.diperiksa }}</p>
+                <button type="button" class="btn btn-primary mt-4 w-full" @click="konfirmasiHapus = true">
+                    <Icon name="check" class="h-4 w-4" /> Hapus tanda mencurigakan
+                </button>
             </div>
 
-            <form class="card mt-5" @submit.prevent="simpan">
-                <h2 class="text-lg font-bold text-gray-800">Keputusan admin</h2>
-                <p class="mt-1 text-sm text-gray-500">
-                    Setelah diterima, tombol WhatsApp aktif untuk pengklaim. Jika ditolak, sertakan alasan agar pengklaim bisa mengunggah ulang.
-                </p>
-
-                <div class="mt-4 grid grid-cols-2 gap-2">
-                    <button
-                        type="button"
-                        class="rounded-xl border-2 px-4 py-3 text-sm font-bold transition"
-                        :class="form.status === 'diterima' ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'"
-                        @click="form.status = 'diterima'"
-                    >
-                        Terima identitas
-                    </button>
-                    <button
-                        type="button"
-                        class="rounded-xl border-2 px-4 py-3 text-sm font-bold transition"
-                        :class="form.status === 'ditolak' ? 'border-rose-600 bg-rose-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'"
-                        @click="form.status = 'ditolak'"
-                    >
-                        Tolak identitas
-                    </button>
-                </div>
-                <InputError class="mt-1" :message="form.errors.status" />
-
-                <div v-if="butuhAlasan" class="mt-4">
-                    <label for="alasan" class="mb-1.5 block text-sm font-semibold text-gray-700">Alasan penolakan</label>
-                    <textarea id="alasan" v-model="form.alasan" rows="3" maxlength="255" class="input" placeholder="Contoh: foto kartu buram, wajah tidak terlihat jelas..."></textarea>
-                    <InputError class="mt-1" :message="form.errors.alasan" />
-                </div>
-
-                <button type="submit" class="btn mt-5 w-full" :class="form.status === 'ditolak' ? 'btn-danger' : 'btn-primary'" :disabled="!bisaKirim">
-                    {{ form.processing ? 'Menyimpan...' : 'Simpan keputusan' }}
+            <form v-else class="card mt-5" @submit.prevent="tandai">
+                <h2 class="text-lg font-bold text-gray-800">Tandai mencurigakan</h2>
+                <p class="mt-1 text-sm text-gray-500">Jika identitas ini dicurigai dipakai untuk klaim palsu, tandai beserta catatannya.</p>
+                <label for="catatan" class="mb-1.5 mt-4 block text-sm font-semibold text-gray-700">Catatan</label>
+                <textarea id="catatan" v-model="form.catatan" rows="3" maxlength="255" class="input" placeholder="Contoh: foto kartu tidak sesuai dengan nama pengklaim..."></textarea>
+                <InputError class="mt-1" :message="form.errors.catatan" />
+                <button type="submit" class="btn btn-danger mt-4 w-full" :disabled="form.processing || !form.catatan.trim()">
+                    {{ form.processing ? 'Menyimpan...' : 'Tandai mencurigakan' }}
                 </button>
             </form>
         </div>
+
+        <ConfirmModal
+            :show="konfirmasiHapus"
+            judul="Hapus tanda mencurigakan?"
+            pesan="Pengklaim akan kembali dapat mengajukan klaim baru."
+            tombol="Hapus tanda"
+            @ya="hapusTanda"
+            @batal="konfirmasiHapus = false"
+        />
     </AppLayout>
 </template>

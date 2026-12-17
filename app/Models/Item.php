@@ -20,7 +20,7 @@ class Item extends Model
 
     protected $fillable = [
         'user_id', 'jenis', 'nama', 'kategori', 'lokasi', 'latitude', 'longitude',
-        'tanggal_kejadian', 'deskripsi', 'foto', 'pertanyaan_verifikasi',
+        'tanggal_kejadian', 'deskripsi', 'foto', 'foto_bukti', 'pertanyaan_verifikasi',
         'jawaban_verifikasi', 'status', 'tanggal_selesai',
     ];
 
@@ -28,7 +28,7 @@ class Item extends Model
     protected $appends = ['foto_url', 'foto_urls', 'waktu'];
 
     // Kolom foto menyimpan JSON daftar path; jangan kirim path mentah ke browser.
-    protected $hidden = ['foto'];
+    protected $hidden = ['foto', 'foto_bukti'];
 
     protected function casts(): array
     {

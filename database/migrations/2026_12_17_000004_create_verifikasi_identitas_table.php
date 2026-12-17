@@ -21,8 +21,8 @@ return new class extends Migration
             // Path di disk privat (storage/app/private), bukan public
             $table->string('path_kartu');
             $table->string('path_selfie');
-            // 'menunggu', 'diterima', atau 'ditolak'
-            $table->string('status', 10)->default('menunggu')->index();
+            // 'tercatat' (otomatis setelah foto dikirim) atau 'mencurigakan' (ditandai admin)
+            $table->string('status', 10)->default('tercatat')->index();
             // Alasan penolakan dari admin
             $table->string('alasan', 255)->nullable();
             // Admin yang memeriksa

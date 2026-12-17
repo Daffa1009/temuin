@@ -42,6 +42,57 @@
     }
 }
 
+/* Judul yang hanya tampil saat halaman dicetak */
+.print-only {
+    display: none;
+}
+
+/* Cetak / Simpan PDF halaman statistik (dan halaman lain yang mendukung) */
+@media print {
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+    }
+
+    /* Sembunyikan menu, navigasi, footer, dan semua tombol aksi */
+    header,
+    footer,
+    nav,
+    .no-print,
+    button.btn,
+    a.btn {
+        display: none !important;
+    }
+
+    main {
+        padding: 0 !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #e5e7eb;
+        break-inside: avoid;
+    }
+
+    canvas {
+        max-width: 100% !important;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+
 /* Hormati pengguna yang mematikan animasi di perangkatnya */
 @media (prefers-reduced-motion: reduce) {
     html {

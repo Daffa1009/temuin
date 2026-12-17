@@ -4,42 +4,86 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Item;
-use App\Models\LaporanMasalah;
+use App\Support\FilterBulan;
 use App\Support\PembersihLaporan;
+use App\Support\UnduhCsv;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class LaporanController extends Controller
 {
-    /** Daftar semua laporan + laporan masalah dari penemu. */
-    public function index(Request $request)
+    /** Query laporan dengan filter pencarian, jenis, status, dan rentang bulan. */
+    private function query(Request $request): array
     {
         $q = trim((string) $request->query('q', ''));
+        $jenis = in_array($request->query('jenis'), ['hilang', 'temuan'], true) ? $request->query('jenis') : null;
+        $status = in_array($request->query('status'), ['aktif', 'diproses', 'selesai'], true) ? $request->query('status') : null;
+        [$dari, $sampai] = FilterBulan::dari($request);
 
-        $items = Item::with('user:id,name')
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($w) use ($q) {
-                    $w->where('nama', 'like', "%{$q}%")
-                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$q}%"));
+        $filter = [
+            'q' => $q !== '' ? mb_substr($q, 0, 60) : null,
+            'jenis' => $jenis,
+            'status' => $status,
+            'bulan_dari' => $dari,
+            'bulan_sampai' => $sampai,
+        ];
+
+        $query = Item::with('user:id,name')
+            ->when($filter['q'], function (Builder $query, $kata) {
+                $query->where(function ($w) use ($kata) {
+                    $w->where('nama', 'like', "%{$kata}%")
+                        ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$kata}%"));
                 });
             })
-            ->latest('id')
-            ->paginate(20)
-            ->withQueryString();
+            ->when($jenis, fn (Builder $query, $nilai) => $query->where('jenis', $nilai))
+            ->when($status, fn (Builder $query, $nilai) => $query->where('status', $nilai))
+            ->when($dari, fn (Builder $query, $nilai) => $query->where('created_at', '>=', "{$nilai}-01 00:00:00"))
+            ->when($sampai, function (Builder $query, $nilai) {
+                $akhir = \Carbon\Carbon::createFromFormat('Y-m', $nilai)->endOfMonth();
+                $query->where('created_at', '<=', $akhir);
+            });
 
-        $masalah = LaporanMasalah::with([
-            'user:id,name',
-            'arsip:id,nama,jenis,penerima_id',
-        ])
-            ->latest('id')
-            ->take(20)
-            ->get();
+        return [$query, $filter];
+    }
+
+    /** Daftar semua laporan dengan pencarian, filter, dan pagination. */
+    public function index(Request $request)
+    {
+        [$query, $filter] = $this->query($request);
+
+        $items = $query->latest('id')->paginate(20)->withQueryString();
 
         return Inertia::render('Admin/Laporan', [
             'items' => $items,
-            'masalah' => $masalah,
-            'filters' => ['q' => $q !== '' ? mb_substr($q, 0, 60) : null],
+            'filters' => $filter,
         ]);
+    }
+
+    /** Unduh data laporan sebagai CSV ramah Excel (tanpa data sensitif). */
+    public function export(Request $request): StreamedResponse
+    {
+        [$query] = $this->query($request);
+
+        $baris = $query->latest('id')->cursor()->map(fn (Item $item) => [
+            $item->id,
+            $item->nama,
+            $item->jenis,
+            $item->kategori,
+            $item->lokasi,
+            $item->status,
+            $item->tanggal_kejadian?->format('Y-m-d'),
+            $item->created_at?->format('Y-m-d H:i'),
+            $item->tanggal_selesai?->format('Y-m-d H:i'),
+            $item->user?->name,
+        ]);
+
+        return UnduhCsv::stream(
+            'laporan-temuin-'.now()->format('Ymd-His').'.csv',
+            ['ID', 'Nama Barang', 'Jenis', 'Kategori', 'Lokasi', 'Status', 'Tanggal Kejadian', 'Dibuat', 'Tanggal Selesai', 'Pelapor'],
+            $baris
+        );
     }
 
     /** Hapus laporan beserta fotonya; baris arsip tetap disimpan. */

@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
@@ -10,14 +10,39 @@ import { waktuIndo } from '@/helpers';
 
 const props = defineProps({
     items: Object,
-    masalah: Array,
     filters: Object,
 });
 
 const q = ref(props.filters.q ?? '');
+const jenis = ref(props.filters.jenis ?? '');
+const status = ref(props.filters.status ?? '');
+const bulanDari = ref(props.filters.bulan_dari ?? '');
+const bulanSampai = ref(props.filters.bulan_sampai ?? '');
+
+const parameter = () =>
+    Object.fromEntries(
+        Object.entries({
+            q: q.value.trim() || undefined,
+            jenis: jenis.value || undefined,
+            status: status.value || undefined,
+            bulan_dari: bulanDari.value || undefined,
+            bulan_sampai: bulanSampai.value || undefined,
+        }).filter(([, v]) => v),
+    );
 
 const cari = () => {
-    router.get(route('admin.laporan'), { q: q.value || undefined }, { preserveState: true, replace: true });
+    router.get(route('admin.laporan'), parameter(), { preserveState: true, replace: true });
+};
+
+const exportUrl = computed(() => route('admin.laporan.export', parameter()));
+
+const reset = () => {
+    q.value = '';
+    jenis.value = '';
+    status.value = '';
+    bulanDari.value = '';
+    bulanSampai.value = '';
+    router.get(route('admin.laporan'), {}, { preserveState: true, replace: true });
 };
 
 const hapusTarget = ref(null);
@@ -35,16 +60,53 @@ const hapus = () => {
 
     <AppLayout>
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
-            <h1 class="text-2xl font-extrabold text-gray-800">Kelola laporan</h1>
-            <p class="mt-1 text-sm text-gray-500">Lihat dan hapus laporan. Data arsip statistik tidak ikut terhapus.</p>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl font-extrabold text-gray-800">Kelola laporan</h1>
+                    <p class="mt-1 text-sm text-gray-500">Lihat dan hapus laporan. Data arsip statistik tidak ikut terhapus.</p>
+                </div>
+                <Link :href="route('admin.masalah')" class="btn btn-light">
+                    <Icon name="shield" class="h-4 w-4" /> Laporan Masalah
+                </Link>
+            </div>
 
-            <form class="mt-5 flex gap-2" @submit.prevent="cari">
-                <input v-model="q" type="search" maxlength="60" class="input" placeholder="Cari nama barang atau pelapor..." aria-label="Cari laporan" />
-                <button type="submit" class="btn btn-dark shrink-0">Cari</button>
+            <form class="card mt-5 space-y-3 !p-4" @submit.prevent="cari">
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <input v-model="q" type="search" maxlength="60" class="input" placeholder="Cari nama barang atau pelapor..." aria-label="Cari laporan" />
+                    <button type="submit" class="btn btn-dark shrink-0">Terapkan</button>
+                </div>
+                <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    <select v-model="jenis" class="input" aria-label="Filter jenis laporan">
+                        <option value="">Semua jenis</option>
+                        <option value="hilang">Hilang</option>
+                        <option value="temuan">Temuan</option>
+                    </select>
+                    <select v-model="status" class="input" aria-label="Filter status laporan">
+                        <option value="">Semua status</option>
+                        <option value="aktif">Aktif</option>
+                        <option value="diproses">Sedang diproses</option>
+                        <option value="selesai">Selesai</option>
+                    </select>
+                    <label class="flex items-center gap-2 text-xs text-gray-500">
+                        <span class="shrink-0">Dari bulan</span>
+                        <input v-model="bulanDari" type="month" class="input" aria-label="Bulan mulai" />
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-gray-500">
+                        <span class="shrink-0">Sampai</span>
+                        <input v-model="bulanSampai" type="month" class="input" aria-label="Bulan sampai" />
+                    </label>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <a :href="exportUrl" class="btn btn-primary">
+                        <Icon name="download" class="h-4 w-4" /> Unduh Excel (CSV)
+                    </a>
+                    <button type="button" class="btn btn-light" @click="reset">Reset filter</button>
+                </div>
+                <p class="text-xs text-gray-400">CSV memakai pemisah titik koma dan UTF-8 BOM; tanpa data KTP/selfie, jawaban verifikasi, atau nomor WhatsApp.</p>
             </form>
 
             <div class="mt-6 space-y-3">
-                <EmptyState v-if="items.data.length === 0" judul="Tidak ada laporan" pesan="Belum ada laporan yang cocok." ikon="inbox" />
+                <EmptyState v-if="items.data.length === 0" judul="Tidak ada laporan" pesan="Belum ada laporan yang cocok dengan filter." ikon="inbox" />
 
                 <div v-for="item in items.data" :key="item.id" class="card flex gap-4 !p-4">
                     <Link :href="route('items.show', item.id)" class="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-gray-100">
@@ -80,32 +142,6 @@ const hapus = () => {
                     <span v-else></span>
                 </div>
             </div>
-
-            <!-- Laporan masalah dari penemu -->
-            <section class="mt-10">
-                <h2 class="text-lg font-extrabold text-gray-800">Laporan masalah</h2>
-                <p class="mt-1 text-sm text-gray-500">Masalah yang dilaporkan penemu pada laporan selesai (maksimal 30 hari).</p>
-
-                <div class="mt-4 space-y-3">
-                    <p v-if="masalah.length === 0" class="rounded-2xl border border-dashed border-gray-300 bg-white p-6 text-center text-sm text-gray-500">
-                        Belum ada laporan masalah.
-                    </p>
-
-                    <div v-for="m in masalah" :key="m.id" class="card !p-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <p class="text-sm font-bold text-gray-800">{{ m.arsip?.nama ?? 'Laporan' }}</p>
-                            <StatusBadge :tipe="m.status" />
-                        </div>
-                        <p class="mt-1 text-xs text-gray-400">
-                            Dilaporkan {{ m.user?.name ?? 'pengguna' }} · {{ waktuIndo(m.created_at) }}
-                        </p>
-                        <p class="mt-2 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ m.pesan }}</p>
-                        <Link :href="route('admin.masalah.show', m.id)" class="btn btn-dark mt-3">
-                            <Icon name="shield" class="h-4 w-4" /> Lihat identitas penerima
-                        </Link>
-                    </div>
-                </div>
-            </section>
         </div>
 
         <ConfirmModal
