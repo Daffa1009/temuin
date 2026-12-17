@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\LogAkses;
 use App\Models\VerifikasiIdentitas;
+use App\Support\PembersihIdentitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -68,6 +69,10 @@ class VerifikasiController extends Controller
                 'waktu' => $verifikasi->created_at?->diffForHumans(),
                 'diunggah' => $verifikasi->created_at?->translatedFormat('d M Y H:i'),
                 'diperiksa' => $verifikasi->pemeriksa?->name,
+                'file_dihapus' => (bool) $verifikasi->file_dihapus_at,
+                'file_dihapus_at' => $verifikasi->file_dihapus_at?->translatedFormat('d M Y H:i'),
+                'file_dihapus_alasan' => $verifikasi->file_dihapus_alasan,
+                'file_dihapus_oleh' => $verifikasi->file_dihapus_oleh,
                 'claim' => [
                     'id' => $verifikasi->claim->id,
                     'jawaban' => $verifikasi->claim->jawaban,
@@ -84,7 +89,7 @@ class VerifikasiController extends Controller
                         'status' => $verifikasi->claim->item->status,
                     ],
                 ],
-                'berkas' => [
+                'berkas' => $verifikasi->file_dihapus_at ? null : [
                     'kartu' => route('admin.verifikasi.berkas', [$verifikasi->id, 'kartu']),
                     'selfie' => route('admin.verifikasi.berkas', [$verifikasi->id, 'selfie']),
                 ],
@@ -95,6 +100,10 @@ class VerifikasiController extends Controller
     /** Tandai identitas mencurigakan dengan catatan. */
     public function tandai(Request $request, VerifikasiIdentitas $verifikasi)
     {
+        if ($verifikasi->file_dihapus_at) {
+            return back()->with('error', 'Foto identitas sudah dihapus.');
+        }
+
         $data = $request->validate([
             'catatan' => ['required', 'string', 'max:255'],
         ], [
@@ -150,6 +159,51 @@ class VerifikasiController extends Controller
         }
 
         return back()->with('error', 'Aksi tidak dikenal. Gunakan tandai atau hapus tanda.');
+    }
+
+    /** Hapus file identitas satu verifikasi secara manual oleh admin. */
+    public function hapusIdentitas(Request $request, VerifikasiIdentitas $verifikasi)
+    {
+        $dihapus = PembersihIdentitas::hapus($verifikasi, $request->user(), 'admin');
+
+        return back()->with(
+            $dihapus ? 'success' : 'error',
+            $dihapus
+                ? 'Foto kartu dan selfie pengklaim berhasil dihapus permanen. Catatan identitas tetap tersimpan.'
+                : 'Foto identitas sudah dihapus sebelumnya.'
+        );
+    }
+
+    /** Hapus file identitas beberapa verifikasi sekaligus. */
+    public function hapusIdentitasMassal(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', Rule::exists('verifikasi_identitas', 'id')],
+        ], [
+            'ids.required' => 'Pilih minimal satu data identitas yang akan dihapus.',
+            'ids.array' => 'Pilihan data identitas tidak valid.',
+            'ids.min' => 'Pilih minimal satu data identitas yang akan dihapus.',
+            'ids.*.integer' => 'Pilihan data identitas tidak valid.',
+            'ids.*.exists' => 'Ada data identitas yang tidak ditemukan.',
+        ], [
+            'ids' => 'Data identitas',
+        ]);
+
+        $daftar = VerifikasiIdentitas::whereIn('id', $data['ids'])->get();
+        $jumlah = 0;
+
+        foreach ($daftar as $verifikasi) {
+            if (PembersihIdentitas::hapus($verifikasi, $request->user(), 'admin')) {
+                $jumlah++;
+            }
+        }
+
+        if ($jumlah === 0) {
+            return back()->with('error', 'Tidak ada foto identitas yang bisa dihapus.');
+        }
+
+        return back()->with('success', "{$jumlah} data identitas berhasil dihapus permanen. Catatan identitas tetap tersimpan.");
     }
 
     /** Buka file identitas dari disk privat; hanya admin dan dicatat ke log_akses. */

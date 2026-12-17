@@ -93,6 +93,14 @@ const labelIdentitas = {
                     >
                         Batalkan persetujuan
                     </button>
+                    <button
+                        v-if="k.status === 'disetujui' && k.item.status !== 'selesai'"
+                        type="button"
+                        class="btn btn-light mt-2 w-full text-rose-600"
+                        @click="tolak(k)"
+                    >
+                        Tolak klaim
+                    </button>
                     <a v-if="k.wa_url" :href="k.wa_url" target="_blank" rel="noopener" class="btn btn-dark mt-4 w-full">
                         <Icon name="whatsapp" class="h-5 w-5 text-green-400" /> Hubungi {{ k.nama }}
                     </a>

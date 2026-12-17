@@ -44,6 +44,15 @@ const ganti = () => {
         onSuccess: () => (target.value = null),
     });
 };
+
+const hapusTarget = ref(null);
+const hapus = () => {
+    if (!hapusTarget.value) return;
+    router.delete(route('admin.pengguna.destroy', hapusTarget.value.id), {
+        preserveScroll: true,
+        onSuccess: () => (hapusTarget.value = null),
+    });
+};
 </script>
 
 <template>
@@ -121,6 +130,14 @@ const ganti = () => {
                                 {{ u.aktif ? 'Nonaktifkan' : 'Aktifkan' }}
                             </button>
                             <span v-else class="px-2 py-1.5 text-xs font-semibold text-gray-400">Akun admin</span>
+                            <button
+                                v-if="u.role !== 'admin'"
+                                type="button"
+                                class="btn btn-danger !px-3 !py-1.5"
+                                @click="hapusTarget = u"
+                            >
+                                <Icon name="trash" class="h-4 w-4" /> Hapus
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -143,6 +160,16 @@ const ganti = () => {
             :bahaya="!!target?.aktif"
             @ya="ganti"
             @batal="target = null"
+        />
+
+        <ConfirmModal
+            :show="!!hapusTarget"
+            judul="Hapus pengguna permanen?"
+            :pesan="hapusTarget ? `Hapus pengguna ${hapusTarget.name}? Semua laporan, klaim, dan foto milik pengguna ini akan dihapus permanen.` : ''"
+            tombol="Hapus permanen"
+            bahaya
+            @ya="hapus"
+            @batal="hapusTarget = null"
         />
     </AdminLayout>
 </template>

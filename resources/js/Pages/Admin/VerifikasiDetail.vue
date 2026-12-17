@@ -24,6 +24,14 @@ const hapusTanda = () => {
         onSuccess: () => (konfirmasiHapus.value = false),
     });
 };
+
+const konfirmasiHapusData = ref(false);
+const hapusDataIdentitas = () => {
+    router.delete(route('admin.verifikasi.hapusIdentitas', props.verifikasi.id), {
+        preserveScroll: true,
+        onSuccess: () => (konfirmasiHapusData.value = false),
+    });
+};
 </script>
 
 <template>
@@ -64,7 +72,13 @@ const hapusTanda = () => {
             </div>
 
             <!-- Berkas dari disk privat (hanya bisa dibuka lewat route admin) -->
-            <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div v-if="verifikasi.file_dihapus" class="card mt-5 !p-4">
+                <p class="text-sm font-semibold text-gray-700">
+                    {{ verifikasi.file_dihapus_alasan === 'admin' ? 'Foto dihapus oleh admin' : 'Foto sudah dihapus karena klaim ditolak' }}
+                </p>
+                <p v-if="verifikasi.file_dihapus_at" class="mt-1 text-xs text-gray-400">Dihapus {{ verifikasi.file_dihapus_at }}</p>
+            </div>
+            <div v-else class="mt-5 grid gap-4 sm:grid-cols-2">
                 <div class="card !p-4">
                     <p class="mb-2 text-sm font-bold text-gray-800">Foto {{ verifikasi.jenis_kartu.toUpperCase() }}</p>
                     <div class="overflow-hidden rounded-xl bg-gray-100">
@@ -79,29 +93,46 @@ const hapusTanda = () => {
                 </div>
             </div>
 
-            <!-- Tanda mencurigakan -->
-            <div v-if="verifikasi.status === 'mencurigakan'" class="card mt-5">
-                <h2 class="text-lg font-bold text-rose-700">Ditandai mencurigakan</h2>
-                <p class="mt-1 text-sm text-gray-600">Pengklaim tidak bisa mengajukan klaim baru sampai tanda ini dihapus.</p>
-                <p class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
-                    <span class="font-semibold">Catatan:</span> {{ verifikasi.catatan || '-' }}
-                </p>
-                <p v-if="verifikasi.diperiksa" class="mt-1 text-xs text-gray-400">Ditandai oleh {{ verifikasi.diperiksa }}</p>
-                <button type="button" class="btn btn-primary mt-4 w-full" @click="konfirmasiHapus = true">
-                    <Icon name="check" class="h-4 w-4" /> Hapus tanda mencurigakan
-                </button>
+            <!-- Hapus file identitas manual (tetap tersedia untuk yang mencurigakan) -->
+            <div v-if="!verifikasi.file_dihapus" class="card mt-4 !p-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold text-gray-800">Hapus data identitas</p>
+                        <p class="mt-1 text-xs text-gray-500">
+                            Hapus foto kartu dan selfie secara permanen. Nama pengklaim, jenis kartu, dan waktu pencatatan tetap tersimpan.
+                        </p>
+                    </div>
+                    <button type="button" class="btn btn-danger shrink-0" @click="konfirmasiHapusData = true">
+                        <Icon name="trash" class="h-4 w-4" /> Hapus data identitas
+                    </button>
+                </div>
             </div>
 
-            <form v-else class="card mt-5" @submit.prevent="tandai">
-                <h2 class="text-lg font-bold text-gray-800">Tandai mencurigakan</h2>
-                <p class="mt-1 text-sm text-gray-500">Jika identitas ini dicurigai dipakai untuk klaim palsu, tandai beserta catatannya.</p>
-                <label for="catatan" class="mb-1.5 mt-4 block text-sm font-semibold text-gray-700">Catatan</label>
-                <textarea id="catatan" v-model="form.catatan" rows="3" maxlength="255" class="input" placeholder="Contoh: foto kartu tidak sesuai dengan nama pengklaim..."></textarea>
-                <InputError class="mt-1" :message="form.errors.catatan" />
-                <button type="submit" class="btn btn-danger mt-4 w-full" :disabled="form.processing || !form.catatan.trim()">
-                    {{ form.processing ? 'Menyimpan...' : 'Tandai mencurigakan' }}
-                </button>
-            </form>
+            <!-- Tanda mencurigakan (disembunyikan bila file sudah dihapus) -->
+            <template v-if="!verifikasi.file_dihapus">
+                <div v-if="verifikasi.status === 'mencurigakan'" class="card mt-5">
+                    <h2 class="text-lg font-bold text-rose-700">Ditandai mencurigakan</h2>
+                    <p class="mt-1 text-sm text-gray-600">Pengklaim tidak bisa mengajukan klaim baru sampai tanda ini dihapus.</p>
+                    <p class="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
+                        <span class="font-semibold">Catatan:</span> {{ verifikasi.catatan || '-' }}
+                    </p>
+                    <p v-if="verifikasi.diperiksa" class="mt-1 text-xs text-gray-400">Ditandai oleh {{ verifikasi.diperiksa }}</p>
+                    <button type="button" class="btn btn-primary mt-4 w-full" @click="konfirmasiHapus = true">
+                        <Icon name="check" class="h-4 w-4" /> Hapus tanda mencurigakan
+                    </button>
+                </div>
+
+                <form v-else class="card mt-5" @submit.prevent="tandai">
+                    <h2 class="text-lg font-bold text-gray-800">Tandai mencurigakan</h2>
+                    <p class="mt-1 text-sm text-gray-500">Jika identitas ini dicurigai dipakai untuk klaim palsu, tandai beserta catatannya.</p>
+                    <label for="catatan" class="mb-1.5 mt-4 block text-sm font-semibold text-gray-700">Catatan</label>
+                    <textarea id="catatan" v-model="form.catatan" rows="3" maxlength="255" class="input" placeholder="Contoh: foto kartu tidak sesuai dengan nama pengklaim..."></textarea>
+                    <InputError class="mt-1" :message="form.errors.catatan" />
+                    <button type="submit" class="btn btn-danger mt-4 w-full" :disabled="form.processing || !form.catatan.trim()">
+                        {{ form.processing ? 'Menyimpan...' : 'Tandai mencurigakan' }}
+                    </button>
+                </form>
+            </template>
         </div>
 
         <ConfirmModal
@@ -111,6 +142,16 @@ const hapusTanda = () => {
             tombol="Hapus tanda"
             @ya="hapusTanda"
             @batal="konfirmasiHapus = false"
+        />
+
+        <ConfirmModal
+            :show="konfirmasiHapusData"
+            judul="Hapus data identitas?"
+            pesan="Hapus foto kartu dan selfie pengklaim ini secara permanen?"
+            tombol="Hapus data identitas"
+            bahaya
+            @ya="hapusDataIdentitas"
+            @batal="konfirmasiHapusData = false"
         />
     </AdminLayout>
 </template>

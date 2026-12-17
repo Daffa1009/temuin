@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import ConfirmModal from '@/Components/ConfirmModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -38,6 +39,33 @@ const tautan = (status) =>
         status: status || undefined,
         q: props.filter.q || undefined,
     });
+
+const dipilih = ref([]);
+const hapusTarget = ref(null);
+const hapusMassalTerbuka = ref(false);
+
+const hapusSatu = () => {
+    if (!hapusTarget.value) return;
+    const id = hapusTarget.value.id;
+    router.delete(route('admin.verifikasi.hapusIdentitas', id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            dipilih.value = dipilih.value.filter((nilai) => nilai !== id);
+            hapusTarget.value = null;
+        },
+    });
+};
+
+const hapusMassal = () => {
+    router.delete(route('admin.verifikasi.hapusIdentitasMassal'), {
+        data: { ids: dipilih.value },
+        preserveScroll: true,
+        onSuccess: () => {
+            dipilih.value = [];
+            hapusMassalTerbuka.value = false;
+        },
+    });
+};
 </script>
 
 <template>
@@ -70,27 +98,55 @@ const tautan = (status) =>
                 <button type="submit" class="btn btn-dark shrink-0">Cari</button>
             </form>
 
+            <div v-if="dipilih.length > 0" class="card mt-4 flex flex-wrap items-center justify-between gap-3 !p-4">
+                <p class="text-sm font-semibold text-gray-700">{{ dipilih.length }} data identitas dipilih</p>
+                <button type="button" class="btn btn-danger" @click="hapusMassalTerbuka = true">
+                    <Icon name="trash" class="h-4 w-4" /> Hapus terpilih
+                </button>
+            </div>
+
             <div class="mt-5 space-y-3">
                 <EmptyState v-if="daftar.data.length === 0" judul="Tidak ada data identitas" pesan="Belum ada identitas pengklaim yang cocok dengan filter ini." ikon="shield" />
 
                 <div v-for="v in daftar.data" :key="v.id" class="card !p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <p class="truncate font-bold text-gray-800">{{ v.claim?.user?.name }}</p>
-                            <p class="truncate text-sm text-gray-500">{{ v.claim?.user?.email }}</p>
-                            <p class="truncate text-sm text-gray-500">
-                                Klaim untuk <span class="font-semibold text-gray-700">{{ v.claim?.item?.nama }}</span>
-                            </p>
-                            <p class="mt-1 text-xs text-gray-400">
-                                {{ v.jenis_kartu?.toUpperCase() }} · Dicatat {{ waktuIndo(v.created_at) }}
-                            </p>
-                            <p v-if="v.status === 'mencurigakan' && v.catatan" class="mt-1 text-xs text-rose-700">Catatan: {{ v.catatan }}</p>
+                        <div class="flex min-w-0 items-start gap-3">
+                            <input
+                                v-if="!v.file_dihapus_at"
+                                v-model="dipilih"
+                                type="checkbox"
+                                :value="v.id"
+                                class="mt-1 h-5 w-5 shrink-0 rounded border-gray-300 text-lime-500 focus:ring-lime-400"
+                                :aria-label="`Pilih identitas ${v.claim?.user?.name ?? ''}`"
+                            />
+                            <div class="min-w-0">
+                                <p class="truncate font-bold text-gray-800">{{ v.claim?.user?.name }}</p>
+                                <p class="truncate text-sm text-gray-500">{{ v.claim?.user?.email }}</p>
+                                <p class="truncate text-sm text-gray-500">
+                                    Klaim untuk <span class="font-semibold text-gray-700">{{ v.claim?.item?.nama }}</span>
+                                </p>
+                                <p class="mt-1 text-xs text-gray-400">
+                                    {{ v.jenis_kartu?.toUpperCase() }} · Dicatat {{ waktuIndo(v.created_at) }}
+                                </p>
+                                <p v-if="v.status === 'mencurigakan' && v.catatan" class="mt-1 text-xs text-rose-700">Catatan: {{ v.catatan }}</p>
+                                <p v-if="v.file_dihapus_at" class="mt-1 text-xs font-semibold text-gray-500">
+                                    {{ v.file_dihapus_alasan === 'admin' ? 'Foto dihapus oleh admin' : 'Foto sudah dihapus karena klaim ditolak' }}
+                                </p>
+                            </div>
                         </div>
                         <div class="flex flex-col items-end gap-2">
                             <StatusBadge :tipe="v.status" />
                             <Link :href="route('admin.verifikasi.show', v.id)" class="btn btn-dark !px-3 !py-1.5">
-                                <Icon name="camera" class="h-4 w-4" /> Lihat berkas
+                                <Icon name="camera" class="h-4 w-4" /> {{ v.file_dihapus_at ? 'Lihat detail' : 'Lihat berkas' }}
                             </Link>
+                            <button
+                                v-if="!v.file_dihapus_at"
+                                type="button"
+                                class="btn btn-danger !px-3 !py-1.5"
+                                @click="hapusTarget = v"
+                            >
+                                <Icon name="trash" class="h-4 w-4" /> Hapus data identitas
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -104,5 +160,25 @@ const tautan = (status) =>
                 </div>
             </div>
         </div>
+
+        <ConfirmModal
+            :show="!!hapusTarget"
+            judul="Hapus data identitas?"
+            pesan="Hapus foto kartu dan selfie pengklaim ini secara permanen?"
+            tombol="Hapus data identitas"
+            bahaya
+            @ya="hapusSatu"
+            @batal="hapusTarget = null"
+        />
+
+        <ConfirmModal
+            :show="hapusMassalTerbuka"
+            judul="Hapus data identitas terpilih?"
+            :pesan="`Hapus foto kartu dan selfie dari ${dipilih.length} data identitas terpilih secara permanen?`"
+            tombol="Hapus terpilih"
+            bahaya
+            @ya="hapusMassal"
+            @batal="hapusMassalTerbuka = false"
+        />
     </AdminLayout>
 </template>

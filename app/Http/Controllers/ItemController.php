@@ -192,6 +192,8 @@ class ItemController extends Controller
                 && $item->tanggal_selesai->gte(now()->subDays(30));
             $data['sudah_lapor_masalah'] = (bool) $masalah;
             $data['masalah_saya'] = $masalah?->pesan;
+            $data['masalah_status'] = $masalah?->status;
+            $data['masalah_catatan'] = $masalah?->catatan;
         }
 
         return Inertia::render('Items/Show', $data);
@@ -272,25 +274,34 @@ class ItemController extends Controller
                 ->with('user:id,name')
                 ->select('id', 'item_id', 'user_id', 'status'),
             ])
+            ->with('arsip:id,item_id')
             ->latest('id')
             ->get()
-            ->map(fn ($item) => [
-                'id' => $item->id,
-                'jenis' => $item->jenis,
-                'nama' => $item->nama,
-                'kategori' => $item->kategori,
-                'lokasi' => $item->lokasi,
-                'status' => $item->status,
-                'foto_url' => $item->foto_url,
-                'foto_bukti_url' => $item->foto_bukti ? route('items.foto-bukti', $item->id) : null,
-                'waktu' => $item->waktu,
-                'tanggal_selesai' => $item->tanggal_selesai?->toDateString(),
-                'klaim_menunggu' => $item->klaim_menunggu,
-                'klaim_disetujui' => $item->claims->map(fn ($k) => [
-                    'user_id' => $k->user_id,
-                    'nama' => $k->user->name,
-                ])->values(),
-            ]);
+            ->map(function ($item) {
+                $masalah = $item->arsip
+                    ? LaporanMasalah::where('arsip_id', $item->arsip->id)->latest('id')->first()
+                    : null;
+
+                return [
+                    'id' => $item->id,
+                    'jenis' => $item->jenis,
+                    'nama' => $item->nama,
+                    'kategori' => $item->kategori,
+                    'lokasi' => $item->lokasi,
+                    'status' => $item->status,
+                    'foto_url' => $item->foto_url,
+                    'foto_bukti_url' => $item->foto_bukti ? route('items.foto-bukti', $item->id) : null,
+                    'waktu' => $item->waktu,
+                    'tanggal_selesai' => $item->tanggal_selesai?->toDateString(),
+                    'klaim_menunggu' => $item->klaim_menunggu,
+                    'klaim_disetujui' => $item->claims->map(fn ($k) => [
+                        'user_id' => $k->user_id,
+                        'nama' => $k->user->name,
+                    ])->values(),
+                    'masalah_status' => $masalah?->status,
+                    'masalah_catatan' => $masalah?->catatan,
+                ];
+            });
 
         return Inertia::render('Items/Mine', ['items' => $items]);
     }

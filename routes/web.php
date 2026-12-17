@@ -73,9 +73,12 @@ Route::middleware(['auth', 'admin'])
 
         Route::get('/pengguna', [AdminPenggunaController::class, 'index'])->name('pengguna');
         Route::patch('/pengguna/{user}/aktif', [AdminPenggunaController::class, 'toggle'])->whereNumber('user')->name('pengguna.aktif');
+        Route::delete('/pengguna/{user}', [AdminPenggunaController::class, 'destroy'])->whereNumber('user')->name('pengguna.destroy');
 
         Route::get('/verifikasi', [AdminVerifikasiController::class, 'index'])->name('verifikasi');
+        Route::delete('/verifikasi/hapus-identitas', [AdminVerifikasiController::class, 'hapusIdentitasMassal'])->name('verifikasi.hapusIdentitasMassal');
         Route::get('/verifikasi/{verifikasi}', [AdminVerifikasiController::class, 'show'])->whereNumber('verifikasi')->name('verifikasi.show');
+        Route::delete('/verifikasi/{verifikasi}/hapus-identitas', [AdminVerifikasiController::class, 'hapusIdentitas'])->whereNumber('verifikasi')->name('verifikasi.hapusIdentitas');
         Route::patch('/verifikasi/{verifikasi}', [AdminVerifikasiController::class, 'putuskan'])->whereNumber('verifikasi')->name('verifikasi.putuskan');
         Route::patch('/verifikasi/{verifikasi}/tandai', [AdminVerifikasiController::class, 'tandai'])->whereNumber('verifikasi')->name('verifikasi.tandai');
         Route::patch('/verifikasi/{verifikasi}/hapus-tanda', [AdminVerifikasiController::class, 'hapusTanda'])->whereNumber('verifikasi')->name('verifikasi.hapusTanda');
@@ -87,6 +90,7 @@ Route::middleware(['auth', 'admin'])
         Route::get('/masalah', [AdminMasalahController::class, 'index'])->name('masalah');
         Route::get('/masalah/{masalah}', [AdminMasalahController::class, 'show'])->whereNumber('masalah')->name('masalah.show');
         Route::patch('/masalah/{masalah}', [AdminMasalahController::class, 'update'])->whereNumber('masalah')->name('masalah.update');
+        Route::delete('/masalah/{masalah}', [AdminMasalahController::class, 'destroy'])->whereNumber('masalah')->name('masalah.destroy');
 
         Route::get('/log-akses', [AdminLogAksesController::class, 'index'])->name('log');
     });

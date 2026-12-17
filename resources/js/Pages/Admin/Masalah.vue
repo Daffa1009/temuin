@@ -1,7 +1,9 @@
 <script setup>
-import { useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { useForm, router } from '@inertiajs/vue3';
 import { Head, Link } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Icon from '@/Components/Icon.vue';
 import InputError from '@/Components/InputError.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -17,6 +19,7 @@ const labelStatus = {
     baru: 'Baru',
     diproses: 'Diproses',
     selesai: 'Selesai',
+    tidak_valid: 'Tidak valid',
 };
 
 const form = useForm({
@@ -26,6 +29,13 @@ const form = useForm({
 
 const simpan = () => {
     form.patch(route('admin.masalah.update', props.masalah.id), { preserveScroll: true });
+};
+
+const hapusTerbuka = ref(false);
+const hapus = () => {
+    router.delete(route('admin.masalah.destroy', props.masalah.id), {
+        onSuccess: () => (hapusTerbuka.value = false),
+    });
 };
 </script>
 
@@ -40,7 +50,12 @@ const simpan = () => {
 
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h1 class="text-2xl font-extrabold text-gray-800">Laporan masalah</h1>
-                <StatusBadge :tipe="masalah.status" :label="labelStatus[masalah.status] ?? masalah.status" />
+                <div class="flex items-center gap-2">
+                    <StatusBadge :tipe="masalah.status" :label="labelStatus[masalah.status] ?? masalah.status" />
+                    <button type="button" class="btn btn-danger !px-3 !py-1.5" @click="hapusTerbuka = true">
+                        <Icon name="trash" class="h-4 w-4" /> Hapus
+                    </button>
+                </div>
             </div>
 
             <div class="card mt-5 !p-4">
@@ -55,9 +70,9 @@ const simpan = () => {
             <form class="card mt-4 !p-4" @submit.prevent="simpan">
                 <h2 class="text-lg font-bold text-gray-800">Tindak lanjut admin</h2>
                 <p class="mt-1 text-sm text-gray-500">Ubah status laporan masalah dan tambahkan catatan.</p>
-                <div class="mt-3 grid grid-cols-3 gap-2">
+                <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <button
-                        v-for="s in [{ v: 'baru', t: 'Baru' }, { v: 'diproses', t: 'Diproses' }, { v: 'selesai', t: 'Selesai' }]"
+                        v-for="s in [{ v: 'baru', t: 'Baru' }, { v: 'diproses', t: 'Diproses' }, { v: 'selesai', t: 'Selesai' }, { v: 'tidak_valid', t: 'Tandai tidak valid' }]"
                         :key="s.v"
                         type="button"
                         class="rounded-xl border-2 px-3 py-2.5 text-sm font-bold transition"
@@ -69,11 +84,24 @@ const simpan = () => {
                 </div>
                 <InputError class="mt-1" :message="form.errors.status" />
 
-                <label for="catatan" class="mb-1.5 mt-4 block text-sm font-semibold text-gray-700">Catatan</label>
-                <textarea id="catatan" v-model="form.catatan" rows="3" maxlength="500" class="input" placeholder="Catatan tindak lanjut..."></textarea>
+                <label for="catatan" class="mb-1.5 mt-4 block text-sm font-semibold text-gray-700">
+                    {{ form.status === 'tidak_valid' ? 'Alasan (wajib)' : 'Catatan' }}
+                </label>
+                <textarea
+                    id="catatan"
+                    v-model="form.catatan"
+                    rows="3"
+                    maxlength="500"
+                    class="input"
+                    :placeholder="form.status === 'tidak_valid' ? 'Jelaskan alasan laporan tidak valid...' : 'Catatan tindak lanjut...'"
+                ></textarea>
                 <InputError class="mt-1" :message="form.errors.catatan" />
 
-                <button type="submit" class="btn btn-primary mt-4" :disabled="form.processing">
+                <button
+                    type="submit"
+                    class="btn btn-primary mt-4"
+                    :disabled="form.processing || (form.status === 'tidak_valid' && !form.catatan.trim())"
+                >
                     {{ form.processing ? 'Menyimpan...' : 'Simpan status' }}
                 </button>
             </form>
@@ -86,7 +114,7 @@ const simpan = () => {
                     <div><dt class="text-gray-500">Kategori</dt><dd class="font-semibold text-gray-800">{{ arsip.kategori }}</dd></div>
                     <div><dt class="text-gray-500">Lokasi</dt><dd class="font-semibold text-gray-800">{{ arsip.lokasi }}</dd></div>
                     <div><dt class="text-gray-500">Bulan selesai</dt><dd class="font-semibold text-gray-800">{{ arsip.bulan_selesai }}</dd></div>
-                    <div><dt class="text-gray-500">Penemu</dt><dd class="font-semibold text-gray-800">{{ arsip.penemu ?? '-' }}</dd></div>
+                    <div><dt class="text-gray-500">Penemu</dt><dd class="font-semibold text-gray-800">{{ arsip.penemu ?? 'Pengguna dihapus' }}</dd></div>
                 </dl>
 
                 <div class="mt-3 border-t border-gray-100 pt-3">
@@ -95,6 +123,7 @@ const simpan = () => {
                         <p class="mt-1 font-bold text-gray-800">{{ arsip.penerima.name }}</p>
                         <p class="text-sm text-gray-500">{{ arsip.penerima.email }} · WA: {{ arsip.penerima.no_whatsapp ?? '-' }}</p>
                     </template>
+                    <p v-else-if="arsip.penerima_dihapus" class="mt-1 text-sm font-semibold text-gray-500">Pengguna dihapus</p>
                     <p v-else class="mt-1 text-sm text-gray-500">Tidak ada penerima (laporan barang hilang).</p>
                 </div>
 
@@ -114,7 +143,10 @@ const simpan = () => {
                     </div>
                     <p class="mt-1 text-xs text-gray-400">Dicatat {{ verifikasi.waktu }}</p>
                     <p v-if="verifikasi.catatan" class="mt-1 text-xs text-rose-700">Catatan: {{ verifikasi.catatan }}</p>
-                    <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                    <p v-if="verifikasi.file_dihapus" class="mt-3 rounded-xl bg-gray-100 p-3 text-sm text-gray-600">
+                        {{ verifikasi.file_dihapus_alasan === 'admin' ? 'Foto dihapus oleh admin' : 'Foto sudah dihapus karena klaim ditolak' }}
+                    </p>
+                    <div v-else class="mt-3 grid gap-4 sm:grid-cols-2">
                         <div>
                             <p class="mb-1.5 text-xs font-semibold text-gray-600">Foto kartu</p>
                             <img :src="verifikasi.berkas.kartu" alt="Foto kartu penerima" class="aspect-[4/3] w-full rounded-xl bg-gray-100 object-contain" />
@@ -130,5 +162,15 @@ const simpan = () => {
                 </p>
             </div>
         </div>
+
+        <ConfirmModal
+            :show="hapusTerbuka"
+            judul="Hapus laporan masalah ini secara permanen?"
+            pesan="Laporan masalah akan dihapus. Laporan barang, klaim, foto, dan data identitas terkait tidak ikut terhapus."
+            tombol="Hapus permanen"
+            bahaya
+            @ya="hapus"
+            @batal="hapusTerbuka = false"
+        />
     </AdminLayout>
 </template>

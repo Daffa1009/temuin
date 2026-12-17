@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import ConfirmModal from '@/Components/ConfirmModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -20,6 +21,7 @@ const labelStatus = {
     baru: 'Baru',
     diproses: 'Diproses',
     selesai: 'Selesai',
+    tidak_valid: 'Tidak valid',
 };
 
 const cari = () => {
@@ -39,6 +41,15 @@ const reset = () => {
     q.value = '';
     status.value = '';
     router.get(route('admin.masalah'), {}, { preserveState: true, replace: true });
+};
+
+const hapusTarget = ref(null);
+const hapus = () => {
+    if (!hapusTarget.value) return;
+    router.delete(route('admin.masalah.destroy', hapusTarget.value.id), {
+        preserveScroll: true,
+        onSuccess: () => (hapusTarget.value = null),
+    });
 };
 </script>
 
@@ -62,7 +73,7 @@ const reset = () => {
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button
-                        v-for="s in [{ v: '', t: 'Semua' }, { v: 'baru', t: 'Baru' }, { v: 'diproses', t: 'Diproses' }, { v: 'selesai', t: 'Selesai' }]"
+                        v-for="s in [{ v: '', t: 'Semua' }, { v: 'baru', t: 'Baru' }, { v: 'diproses', t: 'Diproses' }, { v: 'selesai', t: 'Selesai' }, { v: 'tidak_valid', t: 'Tidak valid' }]"
                         :key="s.v"
                         type="button"
                         class="chip"
@@ -88,9 +99,14 @@ const reset = () => {
                     </div>
                     <p class="mt-2 line-clamp-2 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ m.pesan }}</p>
                     <p v-if="m.catatan" class="mt-2 text-xs text-gray-500">Catatan admin: {{ m.catatan }}</p>
-                    <Link :href="route('admin.masalah.show', m.id)" class="btn btn-dark mt-3">
-                        <Icon name="shield" class="h-4 w-4" /> Buka detail
-                    </Link>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <Link :href="route('admin.masalah.show', m.id)" class="btn btn-dark">
+                            <Icon name="shield" class="h-4 w-4" /> Buka detail
+                        </Link>
+                        <button type="button" class="btn btn-danger" @click="hapusTarget = m">
+                            <Icon name="trash" class="h-4 w-4" /> Hapus
+                        </button>
+                    </div>
                 </div>
 
                 <div v-if="daftar.last_page > 1" class="flex items-center justify-between pt-2 text-sm">
@@ -102,5 +118,15 @@ const reset = () => {
                 </div>
             </div>
         </div>
+
+        <ConfirmModal
+            :show="!!hapusTarget"
+            judul="Hapus laporan masalah ini secara permanen?"
+            pesan="Laporan masalah akan dihapus. Laporan barang, klaim, foto, dan data identitas terkait tidak ikut terhapus."
+            tombol="Hapus permanen"
+            bahaya
+            @ya="hapus"
+            @batal="hapusTarget = null"
+        />
     </AdminLayout>
 </template>

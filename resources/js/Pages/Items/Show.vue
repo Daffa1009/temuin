@@ -22,6 +22,8 @@ const props = defineProps({
     bisa_lapor_masalah: { type: Boolean, default: false },
     sudah_lapor_masalah: { type: Boolean, default: false },
     masalah_saya: String,
+    masalah_status: String,
+    masalah_catatan: String,
 });
 
 const formKlaim = useForm({ jawaban: '' });
@@ -227,9 +229,12 @@ const cta = computed(() => {
                                         <button v-if="!sudah_lapor_masalah" type="button" class="btn btn-light mt-3 w-full" @click="bukaMasalah">
                                             <Icon name="shield" class="h-4 w-4" /> Laporkan masalah
                                         </button>
-                                        <p v-else class="mt-3 rounded-lg bg-white/70 p-2 text-xs text-emerald-900">
-                                            Masalah sudah dilaporkan ke admin: "{{ masalah_saya }}"
-                                        </p>
+                                        <div v-else class="mt-3 rounded-lg bg-white/70 p-2 text-xs text-emerald-900">
+                                            <p>Masalah sudah dilaporkan ke admin: "{{ masalah_saya }}"</p>
+                                            <p v-if="masalah_status === 'tidak_valid'" class="mt-1 font-semibold text-rose-700">
+                                                Status: Tidak valid<span v-if="masalah_catatan"> · Alasan: {{ masalah_catatan }}</span>
+                                            </p>
+                                        </div>
                                     </template>
                                 </div>
 
@@ -277,6 +282,11 @@ const cta = computed(() => {
                                         >
                                             Batalkan persetujuan
                                         </button>
+                                        <div v-if="k.status === 'disetujui' && item.status !== 'selesai'" class="mt-2">
+                                            <button type="button" class="btn btn-light w-full !py-2 text-rose-600" @click="tolak(k)">
+                                                Tolak klaim
+                                            </button>
+                                        </div>
                                         <a v-if="k.wa_url" :href="k.wa_url" target="_blank" rel="noopener" class="btn btn-dark mt-3 w-full">
                                             <Icon name="whatsapp" class="h-5 w-5 text-green-400" /> Hubungi {{ k.nama }}
                                         </a>

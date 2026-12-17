@@ -12,7 +12,7 @@ class LogAksesController extends Controller
     /** Riwayat akses admin ke berkas/data privat. */
     public function index(Request $request)
     {
-        $objek = in_array($request->query('objek'), ['verifikasi_identitas', 'foto_bukti', 'laporan_masalah'], true)
+        $objek = in_array($request->query('objek'), ['verifikasi_identitas', 'foto_bukti', 'laporan_masalah', 'pengguna'], true)
             ? $request->query('objek')
             : null;
 

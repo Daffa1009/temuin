@@ -7,6 +7,7 @@ use App\Models\LaporanMasalah;
 use App\Models\LogAkses;
 use App\Models\VerifikasiIdentitas;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -16,7 +17,7 @@ class MasalahController extends Controller
     public function index(Request $request)
     {
         $q = trim((string) $request->query('q', ''));
-        $status = in_array($request->query('status'), ['baru', 'diproses', 'selesai'], true)
+        $status = in_array($request->query('status'), ['baru', 'diproses', 'selesai', 'tidak_valid'], true)
             ? $request->query('status')
             : null;
 
@@ -94,6 +95,7 @@ class MasalahController extends Controller
                 'bulan_selesai' => $arsip->bulan_selesai,
                 'penemu' => $arsip->penemu?->name,
                 'penerima' => $arsip->penerima?->only(['name', 'email', 'no_whatsapp']),
+                'penerima_dihapus' => $arsip->penerima_id !== null && ! $arsip->penerima,
             ] : null,
             'foto_bukti_url' => $item && $item->foto_bukti
                 ? route('items.foto-bukti', $item->id)
@@ -104,7 +106,9 @@ class MasalahController extends Controller
                 'status' => $verifikasi->status,
                 'catatan' => $verifikasi->catatan,
                 'waktu' => $verifikasi->created_at?->translatedFormat('d M Y H:i'),
-                'berkas' => [
+                'file_dihapus' => (bool) $verifikasi->file_dihapus_at,
+                'file_dihapus_alasan' => $verifikasi->file_dihapus_alasan,
+                'berkas' => $verifikasi->file_dihapus_at ? null : [
                     'kartu' => route('admin.verifikasi.berkas', [$verifikasi->id, 'kartu']),
                     'selfie' => route('admin.verifikasi.berkas', [$verifikasi->id, 'selfie']),
                 ],
@@ -116,11 +120,17 @@ class MasalahController extends Controller
     public function update(Request $request, LaporanMasalah $masalah)
     {
         $data = $request->validate([
-            'status' => ['required', Rule::in(['baru', 'diproses', 'selesai'])],
-            'catatan' => ['nullable', 'string', 'max:500'],
+            'status' => ['required', Rule::in(['baru', 'diproses', 'selesai', 'tidak_valid'])],
+            'catatan' => [
+                Rule::requiredIf(fn () => $request->input('status') === 'tidak_valid'),
+                'nullable',
+                'string',
+                'max:500',
+            ],
         ], [
             'status.required' => 'Pilih status laporan masalah.',
             'status.in' => 'Status laporan masalah tidak valid.',
+            'catatan.required' => 'Catatan alasan wajib diisi saat menandai laporan tidak valid.',
             'catatan.max' => 'Catatan maksimal 500 karakter.',
         ], [
             'status' => 'Status',
@@ -133,5 +143,18 @@ class MasalahController extends Controller
         ]);
 
         return back()->with('success', 'Status laporan masalah diperbarui.');
+    }
+
+    /** Hapus laporan masalah saja; laporan barang, klaim, foto, dan identitas tidak ikut terhapus. */
+    public function destroy(Request $request, LaporanMasalah $masalah)
+    {
+        $id = $masalah->id;
+        $ringkasan = 'Menghapus laporan masalah: '.Str::limit($masalah->pesan, 150);
+
+        LogAkses::catat($request->user(), 'laporan_masalah', $id, $ringkasan);
+
+        $masalah->delete();
+
+        return redirect()->route('admin.masalah')->with('success', 'Laporan masalah dihapus permanen.');
     }
 }

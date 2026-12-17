@@ -63,6 +63,11 @@ const tutupSelesai = () => {
                             {{ item.kategori }} · {{ item.lokasi }} · {{ item.status === 'selesai' && item.tanggal_selesai ? `Selesai ${tanggalIndo(item.tanggal_selesai)}` : item.waktu }}
                         </p>
 
+                        <div v-if="item.masalah_status === 'tidak_valid'" class="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                            <span class="font-bold">Laporan masalah tidak valid</span>
+                            <span v-if="item.masalah_catatan"> — Alasan: {{ item.masalah_catatan }}</span>
+                        </div>
+
                         <!-- Foto bukti serah terima untuk penemu pada laporan selesai -->
                         <div v-if="item.status === 'selesai' && item.foto_bukti_url" class="mt-3 rounded-xl bg-gray-50 p-2">
                             <p class="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Foto bukti serah terima</p>

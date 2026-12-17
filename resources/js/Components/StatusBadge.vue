@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 // tipe: hilang | temuan | diproses | selesai | menunggu | disetujui | ditolak
-//       tercatat | mencurigakan | aktif | baru | dibaca
+//       tercatat | mencurigakan | aktif | baru | dibaca | tidak_valid
 const props = defineProps({
     tipe: { type: String, required: true },
     label: { type: String, default: '' },
@@ -24,6 +24,7 @@ const gaya = {
     nonaktif: ['Nonaktif', 'bg-rose-100 text-rose-700'],
     baru: ['Baru', 'bg-rose-100 text-rose-700'],
     dibaca: ['Dibaca', 'bg-gray-200 text-gray-600'],
+    tidak_valid: ['Tidak valid', 'bg-gray-200 text-gray-600'],
 };
 
 const labelTampil = computed(() => props.label || gaya[props.tipe]?.[0] || props.tipe);

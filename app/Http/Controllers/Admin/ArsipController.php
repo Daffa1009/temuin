@@ -66,8 +66,8 @@ class ArsipController extends Controller
             $a->kategori,
             $a->lokasi,
             $a->bulan_selesai,
-            $a->penemu?->name,
-            $a->penerima?->name,
+            $a->penemu?->name ?? 'Pengguna dihapus',
+            $a->penerima_id ? ($a->penerima?->name ?? 'Pengguna dihapus') : '',
         ]);
 
         return UnduhCsv::stream(

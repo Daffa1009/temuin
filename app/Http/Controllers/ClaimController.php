@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Claim;
 use App\Models\Item;
+use App\Support\PembersihIdentitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -151,10 +152,34 @@ class ClaimController extends Controller
     public function tolak(Request $request, Claim $claim)
     {
         $this->pastikanPemilikLaporan($request, $claim);
-        abort_unless($claim->status === 'menunggu', 403);
+        abort_unless(in_array($claim->status, ['menunggu', 'disetujui'], true), 403);
         abort_if($claim->item->status === 'selesai', 403);
 
-        $claim->update(['status' => 'ditolak']);
+        $sebelumnyaDisetujui = $claim->status === 'disetujui';
+
+        DB::transaction(function () use ($claim, $sebelumnyaDisetujui) {
+            $claim->update(['status' => 'ditolak']);
+
+            // Klaim yang tadinya disetujui bisa ditolak; bila tak ada klaim
+            // disetujui lain, laporan kembali berstatus aktif.
+            if ($sebelumnyaDisetujui) {
+                $masihDisetujui = Claim::where('item_id', $claim->item_id)
+                    ->where('status', 'disetujui')
+                    ->exists();
+
+                if (! $masihDisetujui) {
+                    $claim->item->update(['status' => 'aktif']);
+                }
+            }
+        });
+
+        // File identitas hanya dihapus saat klaim ditolak, bukan saat dibatalkan.
+        // Verifikasi yang sudah ditandai mencurigakan tetap disimpan sebagai bukti.
+        $verifikasi = $claim->verifikasi()->first();
+
+        if ($verifikasi && $verifikasi->status !== 'mencurigakan') {
+            PembersihIdentitas::hapus($verifikasi, $request->user(), 'klaim_ditolak');
+        }
 
         return back()->with('success', 'Klaim ditolak.');
     }

@@ -77,8 +77,8 @@ const reset = () => {
                         <div class="min-w-0">
                             <p class="truncate font-bold text-gray-800">{{ a.nama ?? 'Laporan' }}</p>
                             <p class="truncate text-sm text-gray-500">{{ a.jenis }} · {{ a.kategori }} · {{ a.lokasi }}</p>
-                            <p class="truncate text-sm text-gray-600">Penemu: <span class="font-semibold text-gray-800">{{ a.penemu?.name ?? '-' }}</span></p>
-                            <p class="truncate text-sm text-gray-600">Penerima: <span class="font-semibold text-gray-800">{{ a.penerima?.name ?? '-' }}</span></p>
+                            <p class="truncate text-sm text-gray-600">Penemu: <span class="font-semibold text-gray-800">{{ a.penemu?.name ?? 'Pengguna dihapus' }}</span></p>
+                            <p class="truncate text-sm text-gray-600">Penerima: <span class="font-semibold text-gray-800">{{ a.penerima?.name ?? (a.penerima_id ? 'Pengguna dihapus' : '-') }}</span></p>
                         </div>
                         <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
                             Selesai {{ a.bulan_selesai }}

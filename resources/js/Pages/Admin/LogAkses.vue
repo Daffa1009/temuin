@@ -14,6 +14,7 @@ const labelObjek = {
     verifikasi_identitas: 'Foto identitas',
     foto_bukti: 'Foto bukti serah terima',
     laporan_masalah: 'Detail laporan masalah',
+    pengguna: 'Pengguna',
 };
 
 const filterObjek = (nilai) => {
@@ -36,6 +37,7 @@ const filterObjek = (nilai) => {
                         { v: 'verifikasi_identitas', t: 'Foto identitas' },
                         { v: 'foto_bukti', t: 'Foto bukti' },
                         { v: 'laporan_masalah', t: 'Laporan masalah' },
+                        { v: 'pengguna', t: 'Pengguna' },
                     ]"
                     :key="o.v"
                     type="button"
@@ -56,8 +58,14 @@ const filterObjek = (nilai) => {
                         <span class="text-xs text-gray-400">{{ waktuIndo(l.waktu) }}</span>
                     </div>
                     <p class="mt-1 text-sm text-gray-600">
-                        Membuka <span class="font-semibold text-gray-800">{{ labelObjek[l.objek] ?? l.objek }}</span>
-                        <span class="text-gray-400">(#{{ l.objek_id }})</span>
+                        <template v-if="l.ringkasan">
+                            {{ l.ringkasan }}
+                            <span class="text-gray-400">(#{{ l.objek_id }})</span>
+                        </template>
+                        <template v-else>
+                            Membuka <span class="font-semibold text-gray-800">{{ labelObjek[l.objek] ?? l.objek }}</span>
+                            <span class="text-gray-400">(#{{ l.objek_id }})</span>
+                        </template>
                     </p>
                 </div>
 
