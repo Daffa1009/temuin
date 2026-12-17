@@ -15,6 +15,8 @@ const form = useForm({
     nama: props.item.nama,
     kategori: props.item.kategori,
     lokasi: props.item.lokasi,
+    latitude: props.item.latitude ?? null,
+    longitude: props.item.longitude ?? null,
     tanggal_kejadian: props.item.tanggal_kejadian,
     deskripsi: props.item.deskripsi,
     foto: [],

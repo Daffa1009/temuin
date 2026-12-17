@@ -24,6 +24,11 @@ defineProps({ item: { type: Object, required: true } });
                 <span class="text-xs font-medium">Tanpa foto</span>
             </div>
             <StatusBadge :tipe="item.jenis" class="absolute left-2.5 top-2.5 shadow-sm" />
+            <StatusBadge
+                v-if="item.status === 'diproses' || item.status === 'selesai'"
+                :tipe="item.status"
+                class="absolute right-2.5 top-2.5 shadow-sm"
+            />
             <span
                 v-if="item.foto_urls?.length > 1"
                 class="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs font-semibold text-white"

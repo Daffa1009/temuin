@@ -36,7 +36,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => [
                 // Hanya kolom yang perlu, jangan kirim seluruh model
-                'user' => $user ? $user->only(['id', 'name', 'email', 'no_whatsapp']) : null,
+                'user' => $user ? $user->only(['id', 'name', 'email', 'no_whatsapp', 'role']) : null,
             ],
             // Pesan sekali tampil (hijau/merah) dari ->with('success', ...) / ->with('error', ...)
             'flash' => [

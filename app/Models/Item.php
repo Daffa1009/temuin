@@ -19,8 +19,9 @@ class Item extends Model
     ];
 
     protected $fillable = [
-        'user_id', 'jenis', 'nama', 'kategori', 'lokasi', 'tanggal_kejadian',
-        'deskripsi', 'foto', 'pertanyaan_verifikasi', 'jawaban_verifikasi', 'status',
+        'user_id', 'jenis', 'nama', 'kategori', 'lokasi', 'latitude', 'longitude',
+        'tanggal_kejadian', 'deskripsi', 'foto', 'pertanyaan_verifikasi',
+        'jawaban_verifikasi', 'status', 'tanggal_selesai',
     ];
 
     // Atribut virtual ikut dikirim ke Vue (seperti hari_terlambat di Pertemuan 12)
@@ -33,6 +34,9 @@ class Item extends Model
     {
         return [
             'tanggal_kejadian' => 'date:Y-m-d',
+            'tanggal_selesai' => 'datetime',
+            'latitude' => 'float',
+            'longitude' => 'float',
         ];
     }
 
@@ -44,6 +48,12 @@ class Item extends Model
     public function claims()
     {
         return $this->hasMany(Claim::class);
+    }
+
+    /** Baris arsip yang dibuat saat laporan ditandai selesai. */
+    public function arsip()
+    {
+        return $this->hasOne(Arsip::class, 'item_id');
     }
 
     /**
@@ -96,6 +106,18 @@ class Item extends Model
     public function scopeAktif(Builder $query): Builder
     {
         return $query->where('status', 'aktif');
+    }
+
+    /** Laporan yang masih tampil di daftar utama (aktif atau sedang diproses). */
+    public function scopeTampil(Builder $query): Builder
+    {
+        return $query->whereIn('status', ['aktif', 'diproses']);
+    }
+
+    /** Laporan yang sudah selesai (tampil di tab terpisah). */
+    public function scopeSelesai(Builder $query): Builder
+    {
+        return $query->where('status', 'selesai');
     }
 
     /** Menerapkan filter jenis, kategori, lokasi, dan kata kunci. */

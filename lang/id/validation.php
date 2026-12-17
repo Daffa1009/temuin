@@ -16,12 +16,25 @@ return [
     'mimes' => ':attribute harus berformat JPG atau PNG.',
     'uploaded' => ':attribute gagal diunggah. Ukuran maksimal 1 MB.',
     'current_password' => 'Kata sandi saat ini salah.',
+    'accepted' => ':attribute harus disetujui.',
+    'array' => ':attribute harus berupa daftar.',
+    'boolean' => ':attribute harus bernilai ya atau tidak.',
+    'integer' => ':attribute harus berupa angka bulat.',
+    'numeric' => ':attribute harus berupa angka.',
+    'between' => [
+        'numeric' => ':attribute harus antara :min sampai :max.',
+    ],
+    'exists' => ':attribute yang dipilih tidak valid.',
+    'required_if' => ':attribute wajib diisi.',
+    'required_with' => ':attribute wajib diisi.',
     'max' => [
         'string' => ':attribute maksimal :max karakter.',
         'file' => ':attribute maksimal :max KB.',
+        'array' => ':attribute maksimal :max item.',
     ],
     'min' => [
         'string' => ':attribute minimal :min karakter.',
+        'numeric' => ':attribute minimal :min.',
     ],
 
     'custom' => [
@@ -50,5 +63,17 @@ return [
         'pertanyaan_verifikasi' => 'Pertanyaan verifikasi',
         'jawaban_verifikasi' => 'Jawaban yang benar',
         'jawaban' => 'Jawaban',
+        'role' => 'Peran',
+        'aktif' => 'Status aktif',
+        'latitude' => 'Lokasi (lintang)',
+        'longitude' => 'Lokasi (bujur)',
+        'jenis_kartu' => 'Jenis kartu',
+        'kartu' => 'Foto kartu',
+        'selfie' => 'Foto selfie',
+        'setuju' => 'Persetujuan pemakaian data',
+        'alasan' => 'Alasan',
+        'penerima_id' => 'Penerima',
+        'pesan' => 'Laporan masalah',
+        'status' => 'Status',
     ],
 ];

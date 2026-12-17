@@ -18,4 +18,10 @@ class Claim extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /** Verifikasi identitas untuk klaim ini (satu klaim satu verifikasi). */
+    public function verifikasi()
+    {
+        return $this->hasOne(VerifikasiIdentitas::class, 'claim_id');
+    }
 }

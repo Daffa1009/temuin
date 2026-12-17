@@ -1,0 +1,59 @@
+<script setup>
+import { Head } from '@inertiajs/vue3';
+import AppLayout from '@/Layouts/AppLayout.vue';
+import BarChart from '@/Components/BarChart.vue';
+
+defineProps({
+    kartu: Object,
+    bulanan: Object,
+    kategori: Object,
+});
+
+const daftarKartu = [
+    { kunci: 'hilang', judul: 'Laporan hilang aktif' },
+    { kunci: 'temuan', judul: 'Temuan aktif' },
+    { kunci: 'diproses', judul: 'Sedang diproses' },
+    { kunci: 'selesai', judul: 'Selesai' },
+    { kunci: 'klaim_menunggu', judul: 'Klaim menunggu' },
+];
+</script>
+
+<template>
+    <Head title="Statistik Admin" />
+
+    <AppLayout>
+        <section class="bg-gray-800 pb-10 pt-8">
+            <div class="mx-auto max-w-6xl px-4 sm:px-6">
+                <h1 class="text-2xl font-extrabold text-white sm:text-3xl">Statistik</h1>
+                <p class="mt-1 text-sm text-gray-400">Ringkasan seluruh laporan dan arsip Temu.In.</p>
+
+                <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
+                    <div v-for="c in daftarKartu" :key="c.kunci" class="rounded-2xl bg-white/5 p-4 ring-1 ring-white/10 sm:p-5">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">{{ c.judul }}</p>
+                        <p class="mt-2 text-4xl font-extrabold text-lime-400">{{ kartu[c.kunci] }}</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+            <div class="grid gap-6 lg:grid-cols-2">
+                <div class="card">
+                    <h2 class="text-lg font-bold text-gray-800">Laporan per bulan</h2>
+                    <p class="mb-4 text-sm text-gray-500">Laporan masuk dan laporan selesai dalam 12 bulan terakhir.</p>
+                    <div class="rounded-2xl bg-gray-800 p-4">
+                        <BarChart :labels="bulanan.label" :datasets="bulanan.datasets" />
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="text-lg font-bold text-gray-800">Laporan per kategori</h2>
+                    <p class="mb-4 text-sm text-gray-500">Kategori barang yang paling sering dilaporkan.</p>
+                    <div class="rounded-2xl bg-gray-800 p-4">
+                        <BarChart :labels="kategori.label" :data="kategori.nilai" />
+                    </div>
+                </div>
+            </div>
+        </section>
+    </AppLayout>
+</template>

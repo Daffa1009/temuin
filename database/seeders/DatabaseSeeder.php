@@ -20,6 +20,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // Satu akun admin dari .env (ADMIN_EMAIL / ADMIN_PASSWORD)
+        $this->call(AdminSeeder::class);
+
         $andi = User::firstOrCreate(
             ['email' => 'andi@temu.in'],
             [

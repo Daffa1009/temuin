@@ -21,6 +21,49 @@ const MAKS_FOTO = 3;
 const temuan = computed(() => props.form.jenis === 'temuan');
 const maksHariIni = hariIni();
 
+// ----- Lokasi penemuan (opsional) -----
+const statusLokasi = ref('');
+
+const petaUrl = computed(() =>
+    props.form.latitude && props.form.longitude
+        ? `https://www.google.com/maps?q=${props.form.latitude},${props.form.longitude}`
+        : null,
+);
+
+function ambilLokasi() {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        statusLokasi.value = 'Perangkat ini tidak mendukung lokasi. Pilih lokasi lewat dropdown saja.';
+        return;
+    }
+
+    statusLokasi.value = 'Mengambil lokasi...';
+
+    navigator.geolocation.getCurrentPosition(
+        (posisi) => {
+            props.form.latitude = Number(posisi.coords.latitude.toFixed(7));
+            props.form.longitude = Number(posisi.coords.longitude.toFixed(7));
+            statusLokasi.value = `Lokasi berhasil diambil (${props.form.latitude}, ${props.form.longitude}).`;
+            props.form.clearErrors(['latitude', 'longitude']);
+        },
+        (galat) => {
+            if (galat.code === 1) {
+                statusLokasi.value = 'Izin lokasi ditolak. Kamu tetap bisa memilih lokasi lewat dropdown.';
+            } else if (galat.code === 3) {
+                statusLokasi.value = 'Pengambilan lokasi terlalu lama. Coba lagi atau pilih lewat dropdown.';
+            } else {
+                statusLokasi.value = 'Lokasi gagal diambil. Coba lagi atau pilih lewat dropdown.';
+            }
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+}
+
+function hapusLokasi() {
+    props.form.latitude = null;
+    props.form.longitude = null;
+    statusLokasi.value = 'Lokasi dihapus.';
+}
+
 // Pastikan field selalu berupa array (form lama bisa saja belum punya field ini)
 if (!Array.isArray(props.form.foto)) props.form.foto = [];
 if (!Array.isArray(props.form.hapus_foto)) props.form.hapus_foto = [];
@@ -188,6 +231,28 @@ onBeforeUnmount(() => {
             <InputLabel for="tanggal" :value="temuan ? 'Tanggal ditemukan' : 'Tanggal hilang'" />
             <input id="tanggal" v-model="form.tanggal_kejadian" type="date" :max="maksHariIni" class="input sm:max-w-xs" required />
             <InputError class="mt-1" :message="form.errors.tanggal_kejadian" />
+        </div>
+
+        <!-- Lokasi penemuan (opsional, hanya barang temuan) -->
+        <div v-if="temuan" class="rounded-2xl border border-gray-200 p-4 sm:p-5">
+            <InputLabel value="Lokasi ditemukan (opsional)" />
+            <p class="text-sm text-gray-600">Bagikan titik lokasi saat ini supaya pemilik lebih mudah menemukan tempatnya. Dropdown lokasi di atas tetap dipakai.</p>
+
+            <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" class="btn btn-dark" @click="ambilLokasi">
+                    <Icon name="pin" class="h-4 w-4" /> Bagikan lokasi saat ini
+                </button>
+                <button v-if="petaUrl" type="button" class="btn btn-light" @click="hapusLokasi">
+                    <Icon name="x" class="h-4 w-4" /> Hapus lokasi
+                </button>
+            </div>
+
+            <p v-if="statusLokasi" class="mt-2 text-sm" :class="petaUrl ? 'text-emerald-700' : 'text-gray-600'">{{ statusLokasi }}</p>
+            <a v-if="petaUrl" :href="petaUrl" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-gray-800 underline">
+                <Icon name="pin" class="h-4 w-4" /> Lihat titik di Google Maps
+            </a>
+
+            <InputError class="mt-1" :message="form.errors.latitude || form.errors.longitude" />
         </div>
 
         <div>

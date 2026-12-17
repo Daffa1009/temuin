@@ -10,12 +10,19 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'no_whatsapp', 'password'])]
+#[Fillable(['name', 'email', 'no_whatsapp', 'password', 'role', 'aktif'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    // Nilai default sama dengan kolom database, supaya model yang baru dibuat
+    // langsung punya nilai benar tanpa perlu query ulang.
+    protected $attributes = [
+        'role' => 'user',
+        'aktif' => true,
+    ];
 
     /**
      * Get the attributes that should be cast.
@@ -27,7 +34,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'aktif' => 'boolean',
         ];
+    }
+
+    /** Apakah pengguna ini admin. */
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
     }
 
     public function items()

@@ -13,7 +13,11 @@ class ClaimController extends Controller
     /** Mengajukan klaim pada barang temuan. */
     public function store(Request $request, Item $item)
     {
-        abort_unless($item->jenis === 'temuan' && $item->status === 'aktif', 404);
+        // Klaim tetap dibuka selama laporan belum selesai, termasuk saat "diproses"
+        abort_unless(
+            $item->jenis === 'temuan' && in_array($item->status, ['aktif', 'diproses'], true),
+            404
+        );
 
         if ($item->user_id === $request->user()->id) {
             return back()->with('error', 'Anda tidak bisa mengklaim laporan sendiri.');
@@ -39,7 +43,11 @@ class ClaimController extends Controller
     /** Klaim yang masuk ke laporan milik saya. */
     public function masuk(Request $request)
     {
-        $klaim = Claim::with(['item:id,nama,foto,pertanyaan_verifikasi,jawaban_verifikasi', 'user:id,name,no_whatsapp'])
+        $klaim = Claim::with([
+            'item:id,nama,foto,pertanyaan_verifikasi,jawaban_verifikasi,status',
+            'user:id,name,no_whatsapp',
+            'verifikasi:id,claim_id,status',
+        ])
             ->whereHas('item', fn ($q) => $q->where('user_id', $request->user()->id))
             ->latest('id')
             ->get()
@@ -49,16 +57,21 @@ class ClaimController extends Controller
                 'jawaban' => $k->jawaban,
                 'waktu' => $k->created_at->diffForHumans(),
                 'nama' => $k->user->name,
+                'identitas_status' => $k->verifikasi?->status,
+                'identitas_terverifikasi' => $k->verifikasi?->status === 'diterima',
                 'item' => [
                     'id' => $k->item->id,
                     'nama' => $k->item->nama,
+                    'status' => $k->item->status,
                     'foto_url' => $k->item->foto_url,
                     'pertanyaan' => $k->item->pertanyaan_verifikasi,
                     'jawaban_asli' => $k->item->jawaban_verifikasi,
                 ],
-                'wa_url' => $k->status === 'disetujui'
+                // Penemu hanya melihat status identitas, bukan file KTP/selfie
+                'wa_url' => $k->status === 'disetujui' && $k->verifikasi?->status === 'diterima'
                     ? $k->user->linkWa("Halo {$k->user->name}, saya pemilik laporan \"{$k->item->nama}\" di Temu.In. Klaim Anda sudah saya setujui.")
                     : null,
+                'bisa_batalkan' => $k->status === 'disetujui' && $k->item->status !== 'selesai',
             ]);
 
         return Inertia::render('Claims/Incoming', ['klaim' => $klaim]);
@@ -67,7 +80,11 @@ class ClaimController extends Controller
     /** Klaim yang saya ajukan ke barang temuan orang lain. */
     public function saya(Request $request)
     {
-        $klaim = Claim::with('item:id,user_id,nama,foto,lokasi', 'item.user:id,name,no_whatsapp')
+        $klaim = Claim::with([
+            'item:id,user_id,nama,foto,lokasi,status',
+            'item.user:id,name,no_whatsapp',
+            'verifikasi:id,claim_id,status,alasan',
+        ])
             ->where('user_id', $request->user()->id)
             ->latest('id')
             ->get()
@@ -76,14 +93,22 @@ class ClaimController extends Controller
                 'status' => $k->status,
                 'jawaban' => $k->jawaban,
                 'waktu' => $k->created_at->diffForHumans(),
+                'identitas_status' => $k->verifikasi?->status,
+                'identitas_alasan' => $k->verifikasi?->alasan,
+                'perlu_verifikasi' => $k->status === 'disetujui' && $k->verifikasi?->status !== 'diterima',
+                'verifikasi_url' => $k->status === 'disetujui' && $k->verifikasi?->status !== 'diterima'
+                    ? route('verifikasi.create', $k->id)
+                    : null,
                 'item' => [
                     'id' => $k->item->id,
                     'nama' => $k->item->nama,
                     'lokasi' => $k->item->lokasi,
+                    'status' => $k->item->status,
                     'foto_url' => $k->item->foto_url,
                     'penemu' => $k->item->user->name,
                 ],
-                'wa_url' => $k->status === 'disetujui'
+                // Tombol WhatsApp hanya aktif setelah admin menerima verifikasi identitas
+                'wa_url' => $k->status === 'disetujui' && $k->verifikasi?->status === 'diterima'
                     ? $k->item->user->linkWa("Halo {$k->item->user->name}, klaim saya atas barang temuan \"{$k->item->nama}\" di Temu.In sudah disetujui. Kapan kita bisa bertemu?")
                     : null,
             ]);
@@ -100,30 +125,49 @@ class ClaimController extends Controller
     public function setujui(Request $request, Claim $claim)
     {
         $this->pastikanPemilikLaporan($request, $claim);
-        abort_unless($claim->status === 'menunggu' && $claim->item->status === 'aktif', 403);
+        abort_unless($claim->status === 'menunggu', 403);
+        abort_unless(in_array($claim->item->status, ['aktif', 'diproses'], true), 403);
 
-        // Tiga perubahan harus berhasil bersamaan, jadi dibungkus transaction
         DB::transaction(function () use ($claim) {
+            // Setujui klaim ini saja; klaim lain tetap terbuka
             $claim->update(['status' => 'disetujui']);
-
-            Claim::where('item_id', $claim->item_id)
-                ->where('id', '!=', $claim->id)
-                ->where('status', 'menunggu')
-                ->update(['status' => 'ditolak']);
-
             $claim->item->update(['status' => 'diproses']);
         });
 
-        return back()->with('success', 'Klaim disetujui. Sekarang hubungi pengklaim lewat WhatsApp.');
+        return back()->with('success', 'Klaim disetujui. Pengklaim perlu verifikasi identitas sebelum tombol WhatsApp aktif.');
     }
 
     public function tolak(Request $request, Claim $claim)
     {
         $this->pastikanPemilikLaporan($request, $claim);
         abort_unless($claim->status === 'menunggu', 403);
+        abort_if($claim->item->status === 'selesai', 403);
 
         $claim->update(['status' => 'ditolak']);
 
         return back()->with('success', 'Klaim ditolak.');
+    }
+
+    /** Batalkan persetujuan: klaim kembali menunggu keputusan. */
+    public function batalkan(Request $request, Claim $claim)
+    {
+        $this->pastikanPemilikLaporan($request, $claim);
+        abort_unless($claim->status === 'disetujui', 403);
+        abort_if($claim->item->status === 'selesai', 403);
+
+        DB::transaction(function () use ($claim) {
+            $claim->update(['status' => 'menunggu']);
+
+            // Kalau tidak ada klaim disetujui lagi, laporan kembali tampil biasa
+            $masihDisetujui = Claim::where('item_id', $claim->item_id)
+                ->where('status', 'disetujui')
+                ->exists();
+
+            if (! $masihDisetujui) {
+                $claim->item->update(['status' => 'aktif']);
+            }
+        });
+
+        return back()->with('success', 'Persetujuan dibatalkan. Klaim kembali berstatus menunggu.');
     }
 }

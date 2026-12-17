@@ -27,7 +27,18 @@ const filter = reactive({
     jenis: props.filters.jenis ?? '',
     kategori: props.filters.kategori ?? '',
     lokasi: props.filters.lokasi ?? '',
+    status: props.filters.status === 'selesai' ? 'selesai' : 'tampil',
 });
+
+const tab = ref(filter.status);
+
+function gantiTab(nilai) {
+    if (tab.value === nilai) return;
+    tab.value = nilai;
+    filter.status = nilai;
+    daftar.value = [];
+    ambil(1, false);
+}
 
 let kontrol = null; // AbortController: membatalkan permintaan lama
 let timer = null; // debounce 300 ms
@@ -126,6 +137,7 @@ const pilihanJenis = [
                     <p class="text-sm text-gray-400">
                         <span class="font-bold text-white">{{ jumlah.hilang }}</span> hilang ·
                         <span class="font-bold text-lime-400">{{ jumlah.temuan }}</span> temuan aktif
+                        <span v-if="jumlah.selesai"> · <span class="font-bold text-white">{{ jumlah.selesai }}</span> selesai</span>
                     </p>
                 </div>
             </div>
@@ -133,6 +145,27 @@ const pilihanJenis = [
 
         <!-- Filter + daftar -->
         <section class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+            <!-- Tab Aktif / Selesai -->
+            <div class="mb-4 flex gap-2 border-b border-gray-200">
+                <button
+                    type="button"
+                    class="-mb-px border-b-2 px-3 pb-2.5 text-sm font-bold transition"
+                    :class="tab === 'tampil' ? 'border-gray-800 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'"
+                    @click="gantiTab('tampil')"
+                >
+                    Aktif
+                </button>
+                <button
+                    type="button"
+                    class="-mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2.5 text-sm font-bold transition"
+                    :class="tab === 'selesai' ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-gray-500 hover:text-gray-800'"
+                    @click="gantiTab('selesai')"
+                >
+                    Selesai
+                    <span v-if="jumlah.selesai" class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">{{ jumlah.selesai }}</span>
+                </button>
+            </div>
+
             <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 md:pb-0">
                     <button
@@ -177,11 +210,11 @@ const pilihanJenis = [
 
                 <EmptyState
                     v-else-if="daftar.length === 0"
-                    :judul="adaFilter() ? 'Tidak ada laporan yang cocok' : 'Belum ada laporan'"
-                    :pesan="adaFilter() ? 'Coba kata kunci lain atau hapus filter.' : 'Jadilah yang pertama melapor.'"
+                    :judul="adaFilter() ? 'Tidak ada laporan yang cocok' : tab === 'selesai' ? 'Belum ada laporan selesai' : 'Belum ada laporan'"
+                    :pesan="adaFilter() ? 'Coba kata kunci lain atau hapus filter.' : tab === 'selesai' ? 'Laporan yang sudah dikembalikan ke pemiliknya akan muncul di sini.' : 'Jadilah yang pertama melapor.'"
                 >
                     <button v-if="adaFilter()" type="button" class="btn btn-dark" @click="reset">Hapus filter</button>
-                    <Link v-else :href="route('items.create')" class="btn btn-primary">Buat laporan</Link>
+                    <Link v-else-if="tab !== 'selesai'" :href="route('items.create')" class="btn btn-primary">Buat laporan</Link>
                 </EmptyState>
 
                 <div v-else class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">

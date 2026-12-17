@@ -15,6 +15,18 @@ const setujui = () => {
     dipilih.value = null;
 };
 const tolak = (k) => router.patch(route('claims.tolak', k.id), {}, { preserveScroll: true });
+
+const batal = ref(null);
+const batalkan = () => {
+    router.patch(route('claims.batalkan', batal.value.id), {}, { preserveScroll: true });
+    batal.value = null;
+};
+
+const labelIdentitas = {
+    menunggu: 'Menunggu verifikasi identitas',
+    diterima: 'Identitas terverifikasi',
+    ditolak: 'Verifikasi identitas ditolak',
+};
 </script>
 
 <template>
@@ -58,10 +70,31 @@ const tolak = (k) => router.patch(route('claims.tolak', k.id), {}, { preserveScr
                         </div>
                     </div>
 
-                    <div v-if="k.status === 'menunggu'" class="mt-4 flex gap-2">
+                    <div v-if="k.status === 'disetujui'" class="mt-3">
+                        <span
+                            v-if="k.identitas_terverifikasi"
+                            class="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800"
+                        >
+                            <Icon name="shield" class="h-3.5 w-3.5" /> Identitas terverifikasi
+                        </span>
+                        <span v-else class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                            <Icon name="clock" class="h-3.5 w-3.5" />
+                            {{ labelIdentitas[k.identitas_status] ?? 'Belum verifikasi identitas' }}
+                        </span>
+                    </div>
+
+                    <div v-if="k.status === 'menunggu' && k.item.status !== 'selesai'" class="mt-4 flex gap-2">
                         <button type="button" class="btn btn-primary flex-1" @click="dipilih = k">Setujui</button>
                         <button type="button" class="btn btn-light flex-1" @click="tolak(k)">Tolak</button>
                     </div>
+                    <button
+                        v-if="k.bisa_batalkan"
+                        type="button"
+                        class="btn btn-light mt-3 w-full text-rose-600"
+                        @click="batal = k"
+                    >
+                        Batalkan persetujuan
+                    </button>
                     <a v-if="k.wa_url" :href="k.wa_url" target="_blank" rel="noopener" class="btn btn-dark mt-4 w-full">
                         <Icon name="whatsapp" class="h-5 w-5 text-green-400" /> Hubungi {{ k.nama }}
                     </a>
@@ -72,10 +105,20 @@ const tolak = (k) => router.patch(route('claims.tolak', k.id), {}, { preserveScr
         <ConfirmModal
             :show="!!dipilih"
             judul="Setujui klaim ini?"
-            :pesan="dipilih ? `Klaim dari ${dipilih.nama} disetujui dan klaim lain otomatis ditolak. Laporan berubah menjadi Diproses.` : ''"
+            :pesan="dipilih ? `Klaim dari ${dipilih.nama} disetujui dan laporan berubah menjadi Sedang diproses. Klaim lain tetap bisa masuk dan pengklaim wajib verifikasi identitas.` : ''"
             tombol="Setujui"
             @ya="setujui"
             @batal="dipilih = null"
+        />
+
+        <ConfirmModal
+            :show="!!batal"
+            judul="Batalkan persetujuan?"
+            :pesan="batal ? `Klaim dari ${batal.nama} akan kembali berstatus menunggu keputusan.` : ''"
+            tombol="Batalkan persetujuan"
+            bahaya
+            @ya="batalkan"
+            @batal="batal = null"
         />
     </AppLayout>
 </template>

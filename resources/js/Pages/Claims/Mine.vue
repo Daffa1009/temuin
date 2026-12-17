@@ -9,7 +9,7 @@ defineProps({ klaim: Array });
 
 const pesanStatus = {
     menunggu: 'Menunggu keputusan penemu.',
-    disetujui: 'Klaimmu disetujui. Hubungi penemu untuk janji bertemu.',
+    disetujui: 'Klaimmu disetujui. Selesaikan verifikasi identitas agar tombol WhatsApp aktif.',
     ditolak: 'Klaim ditolak.',
 };
 </script>
@@ -43,6 +43,26 @@ const pesanStatus = {
 
                     <p class="mt-3 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800">Jawabanmu: "{{ k.jawaban }}"</p>
                     <p class="mt-2 text-sm text-gray-600">{{ pesanStatus[k.status] }}</p>
+
+                    <template v-if="k.status === 'disetujui'">
+                        <div v-if="k.identitas_status === 'diterima'" class="mt-3 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
+                            <Icon name="shield" class="h-5 w-5" /> Identitas terverifikasi
+                        </div>
+                        <div v-else-if="k.identitas_status === 'menunggu'" class="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                            <p class="font-semibold">Verifikasi identitas sedang diperiksa admin.</p>
+                        </div>
+                        <div v-else-if="k.identitas_status === 'ditolak'" class="mt-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800">
+                            <p class="font-semibold">Verifikasi identitas ditolak.</p>
+                            <p v-if="k.identitas_alasan" class="mt-1 text-xs">Alasan: {{ k.identitas_alasan }}</p>
+                        </div>
+                        <div v-else class="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                            <p class="font-semibold">Verifikasi identitas diperlukan.</p>
+                            <p class="mt-1 text-xs">Foto KTP/KTM dan selfie sambil memegang kartu lewat kamera.</p>
+                        </div>
+                        <Link v-if="k.perlu_verifikasi && k.verifikasi_url" :href="k.verifikasi_url" class="btn btn-primary mt-3 w-full">
+                            <Icon name="shield" class="h-4 w-4" /> {{ k.identitas_status === 'ditolak' ? 'Unggah ulang verifikasi' : k.identitas_status === 'menunggu' ? 'Lihat status verifikasi' : 'Verifikasi identitas' }}
+                        </Link>
+                    </template>
 
                     <a v-if="k.wa_url" :href="k.wa_url" target="_blank" rel="noopener" class="btn btn-dark mt-3 w-full">
                         <Icon name="whatsapp" class="h-5 w-5 text-green-400" /> Hubungi penemu via WhatsApp

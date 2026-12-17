@@ -14,6 +14,8 @@ const form = useForm({
     nama: '',
     kategori: '',
     lokasi: '',
+    latitude: null,
+    longitude: null,
     tanggal_kejadian: '',
     deskripsi: '',
     foto: [],

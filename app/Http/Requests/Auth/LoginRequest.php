@@ -50,6 +50,15 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Akun yang dinonaktifkan admin tidak boleh masuk
+        if (! Auth::user()->aktif) {
+            Auth::guard('web')->logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Akun Anda dinonaktifkan. Hubungi admin Temu.In.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Arsip;
 use App\Models\Item;
+use App\Models\LaporanMasalah;
+use App\Support\PembersihLaporan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +19,8 @@ class ItemController extends Controller
 
     // Kolom yang cukup untuk kartu di beranda (tanpa deskripsi, supaya ringan)
     private const KOLOM_KARTU = [
-        'id', 'jenis', 'nama', 'kategori', 'lokasi', 'foto', 'tanggal_kejadian', 'created_at',
+        'id', 'jenis', 'nama', 'kategori', 'lokasi', 'foto', 'status',
+        'tanggal_kejadian', 'created_at',
     ];
 
     /** Membersihkan filter dari query string agar tidak ada nilai aneh. */
@@ -24,21 +29,31 @@ class ItemController extends Controller
         $jenis = $request->query('jenis');
         $kategori = $request->query('kategori');
         $lokasi = $request->query('lokasi');
+        $status = $request->query('status');
         $q = trim((string) $request->query('q', ''));
 
         return [
             'jenis' => in_array($jenis, ['hilang', 'temuan'], true) ? $jenis : null,
             'kategori' => in_array($kategori, Item::KATEGORI, true) ? $kategori : null,
             'lokasi' => in_array($lokasi, Item::LOKASI, true) ? $lokasi : null,
+            // 'tampil' = aktif + diproses, 'selesai' = tab Selesai
+            'status' => $status === 'selesai' ? 'selesai' : 'tampil',
             'q' => $q !== '' ? mb_substr($q, 0, 60) : null,
         ];
     }
 
-    /** Query daftar laporan: terbaru di atas, hanya yang aktif. */
+    /** Query daftar laporan: terbaru di atas, dipisah tab aktif/selesai. */
     private function daftar(array $filter)
     {
-        return Item::select(self::KOLOM_KARTU)
-            ->aktif()
+        $query = Item::select(self::KOLOM_KARTU);
+
+        if ($filter['status'] === 'selesai') {
+            $query->selesai();
+        } else {
+            $query->tampil();
+        }
+
+        return $query
             ->filter($filter)
             ->latest('id')
             ->simplePaginate(self::PER_HALAMAN)
@@ -62,8 +77,9 @@ class ItemController extends Controller
         return Inertia::render('Home', [
             'items' => $this->bentuk($this->daftar($filter)),
             'jumlah' => [
-                'hilang' => Item::aktif()->where('jenis', 'hilang')->count(),
-                'temuan' => Item::aktif()->where('jenis', 'temuan')->count(),
+                'hilang' => Item::tampil()->where('jenis', 'hilang')->count(),
+                'temuan' => Item::tampil()->where('jenis', 'temuan')->count(),
+                'selesai' => Item::selesai()->count(),
             ],
             'kategori' => Item::KATEGORI,
             'lokasi' => Item::LOKASI,
@@ -85,13 +101,13 @@ class ItemController extends Controller
 
         // Klaim milik pengunjung ini pada laporan ini (kalau ada)
         $klaimSaya = $user
-            ? $item->claims()->where('user_id', $user->id)->first(['id', 'jawaban', 'status'])
+            ? $item->claims()
+                ->with('verifikasi:id,claim_id,status,alasan')
+                ->where('user_id', $user->id)
+                ->first(['id', 'jawaban', 'status'])
             : null;
 
-        // Laporan yang sedang diproses hanya terlihat oleh pemilik dan pengklaim yang disetujui
-        if ($item->status === 'diproses' && ! $pemilik && $klaimSaya?->status !== 'disetujui') {
-            abort(404);
-        }
+        $identitasSaya = $klaimSaya?->verifikasi?->status;
 
         // Diambil terpisah (bukan relasi di $item) supaya nomor WA tidak ikut terkirim ke browser
         $penemu = $item->user()->first(['id', 'name', 'no_whatsapp']);
@@ -103,8 +119,8 @@ class ItemController extends Controller
                 $waUrl = $penemu->linkWa(
                     "Halo {$penemu->name}, saya menemukan barang yang Anda laporkan hilang di Temu.In: {$item->nama}."
                 );
-            } elseif ($klaimSaya?->status === 'disetujui') {
-                // Barang temuan: hanya setelah klaim disetujui penemu
+            } elseif ($klaimSaya?->status === 'disetujui' && $identitasSaya === 'diterima') {
+                // Barang temuan: baru setelah klaim disetujui DAN identitas diverifikasi admin
                 $waUrl = $penemu->linkWa(
                     "Halo {$penemu->name}, klaim saya atas barang temuan \"{$item->nama}\" di Temu.In sudah disetujui. Kapan kita bisa bertemu?"
                 );
@@ -115,7 +131,14 @@ class ItemController extends Controller
             'item' => $item->makeHidden(['jawaban_verifikasi', 'user_id']),
             'pembuat' => $penemu->only(['id', 'name']),
             'is_owner' => $pemilik,
-            'klaim_saya' => $klaimSaya,
+            'klaim_saya' => $klaimSaya ? [
+                'id' => $klaimSaya->id,
+                'jawaban' => $klaimSaya->jawaban,
+                'status' => $klaimSaya->status,
+                'identitas_status' => $identitasSaya,
+                'identitas_alasan' => $klaimSaya->verifikasi?->alasan,
+                'verifikasi_url' => route('verifikasi.create', $klaimSaya->id),
+            ] : null,
             'wa_url' => $waUrl,
         ];
 
@@ -123,7 +146,10 @@ class ItemController extends Controller
             // Pemilik melihat jawaban aslinya supaya bisa dibandingkan dengan jawaban pengklaim
             $data['jawaban_asli'] = $item->jawaban_verifikasi;
             $data['klaim'] = $item->claims()
-                ->with('user:id,name,no_whatsapp')
+                ->with([
+                    'user:id,name,no_whatsapp',
+                    'verifikasi:id,claim_id,status',
+                ])
                 ->latest('id')
                 ->get(['id', 'item_id', 'user_id', 'jawaban', 'status', 'created_at'])
                 ->map(fn ($k) => [
@@ -131,11 +157,35 @@ class ItemController extends Controller
                     'jawaban' => $k->jawaban,
                     'status' => $k->status,
                     'nama' => $k->user->name,
-                    'wa_url' => $k->status === 'disetujui'
+                    'identitas_status' => $k->verifikasi?->status,
+                    'identitas_terverifikasi' => $k->verifikasi?->status === 'diterima',
+                    // WhatsApp baru aktif setelah identitas pengklaim diverifikasi admin
+                    'wa_url' => $k->status === 'disetujui' && $k->verifikasi?->status === 'diterima'
                         ? $k->user->linkWa("Halo {$k->user->name}, saya pemilik laporan \"{$item->nama}\" di Temu.In. Klaim Anda sudah saya setujui.")
                         : null,
                     'waktu' => $k->created_at->diffForHumans(),
                 ]);
+
+            // Daftar pengklaim yang disetujui, untuk memilih penerima akhir
+            $data['penerima_pilihan'] = $item->claims()
+                ->with('user:id,name')
+                ->where('status', 'disetujui')
+                ->get(['id', 'item_id', 'user_id'])
+                ->map(fn ($k) => [
+                    'user_id' => $k->user_id,
+                    'nama' => $k->user->name,
+                ]);
+
+            $arsip = $item->arsip()->first();
+            $masalah = $arsip
+                ? LaporanMasalah::where('arsip_id', $arsip->id)->latest('id')->first()
+                : null;
+
+            $data['bisa_lapor_masalah'] = $item->status === 'selesai'
+                && $item->tanggal_selesai
+                && $item->tanggal_selesai->gte(now()->subDays(30));
+            $data['sudah_lapor_masalah'] = (bool) $masalah;
+            $data['masalah_saya'] = $masalah?->pesan;
         }
 
         return Inertia::render('Items/Show', $data);
@@ -159,6 +209,9 @@ class ItemController extends Controller
             'nama' => ['required', 'string', 'max:100'],
             'kategori' => ['required', Rule::in(Item::KATEGORI)],
             'lokasi' => ['required', Rule::in(Item::LOKASI)],
+            // Koordinat opsional dari "Bagikan lokasi saat ini"
+            'latitude' => ['nullable', 'numeric', 'between:-90,90', 'required_with:longitude'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180', 'required_with:latitude'],
             'tanggal_kejadian' => ['required', 'date', 'before_or_equal:today'],
             'deskripsi' => ['required', 'string', 'max:500'],
             // Foto wajib untuk barang temuan; untuk barang hilang boleh kosong.
@@ -190,6 +243,9 @@ class ItemController extends Controller
         if ($request->jenis === 'hilang') {
             $data['pertanyaan_verifikasi'] = null;
             $data['jawaban_verifikasi'] = null;
+            // Koordinat hanya untuk barang temuan
+            $data['latitude'] = null;
+            $data['longitude'] = null;
         }
 
         $item = $request->user()->items()->create($data + ['jenis' => $request->jenis]);
@@ -200,10 +256,34 @@ class ItemController extends Controller
     public function mine(Request $request)
     {
         $items = $request->user()->items()
-            ->select(['id', 'jenis', 'nama', 'kategori', 'lokasi', 'foto', 'status', 'created_at'])
+            ->select([
+                'id', 'jenis', 'nama', 'kategori', 'lokasi', 'foto', 'status',
+                'tanggal_selesai', 'created_at',
+            ])
             ->withCount(['claims as klaim_menunggu' => fn ($q) => $q->where('status', 'menunggu')])
+            ->with(['claims' => fn ($q) => $q
+                ->where('status', 'disetujui')
+                ->with('user:id,name')
+                ->select('id', 'item_id', 'user_id', 'status'),
+            ])
             ->latest('id')
-            ->get();
+            ->get()
+            ->map(fn ($item) => [
+                'id' => $item->id,
+                'jenis' => $item->jenis,
+                'nama' => $item->nama,
+                'kategori' => $item->kategori,
+                'lokasi' => $item->lokasi,
+                'status' => $item->status,
+                'foto_url' => $item->foto_url,
+                'waktu' => $item->waktu,
+                'tanggal_selesai' => $item->tanggal_selesai?->toDateString(),
+                'klaim_menunggu' => $item->klaim_menunggu,
+                'klaim_disetujui' => $item->claims->map(fn ($k) => [
+                    'user_id' => $k->user_id,
+                    'nama' => $k->user->name,
+                ])->values(),
+            ]);
 
         return Inertia::render('Items/Mine', ['items' => $items]);
     }
@@ -274,33 +354,119 @@ class ItemController extends Controller
         $semua = array_merge($tersisa, $fotoBaru);
         $data['foto'] = $semua ? json_encode($semua) : null;
 
+        if ($item->jenis === 'hilang') {
+            $data['latitude'] = null;
+            $data['longitude'] = null;
+        }
+
         $item->update($data);
 
         return redirect()->route('items.show', $item)->with('success', 'Laporan berhasil diperbarui.');
     }
 
-    /** Hapus laporan beserta fotonya (klaim ikut terhapus lewat onDelete cascade). */
-    private function hapus(Item $item): void
-    {
-        foreach ($item->fotoPaths() as $foto) {
-            Storage::disk('public')->delete($foto);
-        }
-        $item->delete();
-    }
-
     public function destroy(Request $request, Item $item)
     {
         $this->pastikanPemilik($request, $item);
-        $this->hapus($item);
+        PembersihLaporan::hapus($item);
 
         return redirect()->route('laporan.saya')->with('success', 'Laporan dihapus.');
     }
 
+    /**
+     * "Barang sudah kembali": laporan TIDAK dihapus.
+     * Status menjadi selesai, tanggal dicatat, dan satu baris arsip dibuat.
+     */
     public function selesai(Request $request, Item $item)
     {
         $this->pastikanPemilik($request, $item);
-        $this->hapus($item);
+        abort_if($item->status === 'selesai', 403, 'Laporan ini sudah selesai.');
 
-        return redirect()->route('laporan.saya')->with('success', 'Senang barangnya sudah kembali! Laporan dihapus dari Temu.In.');
+        $request->validate([
+            'penerima_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
+        ], [
+            'penerima_id.exists' => 'Penerima yang dipilih tidak valid.',
+        ], [
+            'penerima_id' => 'Penerima',
+        ]);
+
+        $disetujui = $item->claims()->where('status', 'disetujui')->pluck('user_id');
+        $penerimaId = $request->filled('penerima_id') ? (int) $request->penerima_id : null;
+
+        // Barang temuan dengan klaim disetujui wajib memilih penerima akhir
+        if ($item->jenis === 'temuan' && $disetujui->isNotEmpty()) {
+            if (! $penerimaId) {
+                throw ValidationException::withMessages([
+                    'penerima_id' => 'Pilih penerima akhir dari daftar pengklaim yang disetujui.',
+                ]);
+            }
+
+            if (! $disetujui->contains($penerimaId)) {
+                throw ValidationException::withMessages([
+                    'penerima_id' => 'Penerima harus salah satu pengklaim yang disetujui.',
+                ]);
+            }
+        }
+
+        if ($item->jenis === 'hilang') {
+            $penerimaId = null;
+        }
+
+        DB::transaction(function () use ($item, $penerimaId) {
+            $item->update([
+                'status' => 'selesai',
+                'tanggal_selesai' => now(),
+            ]);
+
+            Arsip::create([
+                'item_id' => $item->id,
+                'nama' => $item->nama,
+                'jenis' => $item->jenis,
+                'kategori' => $item->kategori,
+                'lokasi' => $item->lokasi,
+                'bulan_selesai' => now()->format('Y-m'),
+                'penemu_id' => $item->user_id,
+                'penerima_id' => $penerimaId,
+            ]);
+        });
+
+        return redirect()->route('laporan.saya')->with('success', 'Laporan ditutup. Terima kasih sudah mengembalikan barang!');
+    }
+
+    /** Penemu melaporkan masalah atas laporan selesai (maksimal 30 hari). */
+    public function laporkanMasalah(Request $request, Item $item)
+    {
+        $this->pastikanPemilik($request, $item);
+        abort_unless($item->status === 'selesai', 403, 'Laporan masalah hanya untuk laporan yang sudah selesai.');
+
+        abort_unless(
+            $item->tanggal_selesai && $item->tanggal_selesai->gte(now()->subDays(30)),
+            403,
+            'Batas waktu melaporkan masalah sudah lewat.'
+        );
+
+        $data = $request->validate([
+            'pesan' => ['required', 'string', 'max:500'],
+        ], [
+            'pesan.required' => 'Ceritakan masalahnya terlebih dahulu.',
+            'pesan.max' => 'Laporan masalah maksimal 500 karakter.',
+        ], [
+            'pesan' => 'Laporan masalah',
+        ]);
+
+        $arsip = $item->arsip()->first();
+
+        abort_unless($arsip, 404);
+
+        if (LaporanMasalah::where('arsip_id', $arsip->id)->where('user_id', $request->user()->id)->exists()) {
+            return back()->with('error', 'Anda sudah mengirim laporan masalah untuk laporan ini.');
+        }
+
+        LaporanMasalah::create([
+            'arsip_id' => $arsip->id,
+            'user_id' => $request->user()->id,
+            'pesan' => $data['pesan'],
+        ]);
+
+        return back()->with('success', 'Laporan masalah terkirim. Admin akan meninjaunya.');
     }
 }

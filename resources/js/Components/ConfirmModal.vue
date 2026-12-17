@@ -6,6 +6,7 @@ defineProps({
     tombol: { type: String, default: 'Ya, lanjutkan' },
     bahaya: { type: Boolean, default: false },
     memproses: { type: Boolean, default: false },
+    nonaktif: { type: Boolean, default: false },
 });
 defineEmits(['ya', 'batal']);
 </script>
@@ -27,13 +28,14 @@ defineEmits(['ya', 'batal']);
                 <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
                     <h3 class="text-lg font-bold text-gray-800">{{ judul }}</h3>
                     <p v-if="pesan" class="mt-2 text-sm leading-relaxed text-gray-600">{{ pesan }}</p>
+                    <slot />
                     <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                         <button type="button" class="btn btn-light" @click="$emit('batal')">Batal</button>
                         <button
                             type="button"
                             class="btn"
                             :class="bahaya ? 'btn-danger' : 'btn-primary'"
-                            :disabled="memproses"
+                            :disabled="memproses || nonaktif"
                             @click="$emit('ya')"
                         >
                             {{ tombol }}

@@ -10,6 +10,20 @@ export function tanggalIndo(teks) {
     });
 }
 
+/** Waktu lengkap dari timestamp ISO: "17 Des 2026, 14.05" */
+export function waktuIndo(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
 /** Tanggal hari ini (zona waktu perangkat) dalam format YYYY-MM-DD, untuk atribut max pada input date. */
 export function hariIni() {
     const d = new Date();
