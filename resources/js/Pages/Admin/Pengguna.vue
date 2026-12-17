@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
@@ -49,7 +49,7 @@ const ganti = () => {
 <template>
     <Head title="Kelola Pengguna" />
 
-    <AppLayout>
+    <AdminLayout>
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
             <h1 class="text-2xl font-extrabold text-gray-800">Kelola pengguna</h1>
             <p class="mt-1 text-sm text-gray-500">Nonaktifkan akun yang melanggar; akun nonaktif tidak bisa login.</p>
@@ -144,5 +144,5 @@ const ganti = () => {
             @ya="ganti"
             @batal="target = null"
         />
-    </AppLayout>
+    </AdminLayout>
 </template>

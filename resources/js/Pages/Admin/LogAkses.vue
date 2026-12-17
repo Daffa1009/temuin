@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
 import { waktuIndo } from '@/helpers';
@@ -24,7 +24,7 @@ const filterObjek = (nilai) => {
 <template>
     <Head title="Log Akses Admin" />
 
-    <AppLayout>
+    <AdminLayout>
         <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 md:py-10">
             <h1 class="text-2xl font-extrabold text-gray-800">Log akses</h1>
             <p class="mt-1 text-sm text-gray-500">Catatan setiap akses admin ke foto identitas, foto bukti, dan detail laporan masalah.</p>
@@ -70,5 +70,5 @@ const filterObjek = (nilai) => {
                 </div>
             </div>
         </div>
-    </AppLayout>
+    </AdminLayout>
 </template>

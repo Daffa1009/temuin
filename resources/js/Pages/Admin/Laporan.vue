@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
@@ -58,7 +58,7 @@ const hapus = () => {
 <template>
     <Head title="Kelola Laporan" />
 
-    <AppLayout>
+    <AdminLayout>
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -153,5 +153,5 @@ const hapus = () => {
             @ya="hapus"
             @batal="hapusTarget = null"
         />
-    </AppLayout>
+    </AdminLayout>
 </template>

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -45,7 +45,7 @@ const reset = () => {
 <template>
     <Head title="Kelola Klaim" />
 
-    <AppLayout>
+    <AdminLayout>
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
             <h1 class="text-2xl font-extrabold text-gray-800">Kelola klaim</h1>
             <p class="mt-1 text-sm text-gray-500">Daftar seluruh klaim beserta laporan dan pengklaimnya.</p>
@@ -115,5 +115,5 @@ const reset = () => {
                 </div>
             </div>
         </div>
-    </AppLayout>
+    </AdminLayout>
 </template>

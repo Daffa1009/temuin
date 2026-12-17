@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -43,7 +43,7 @@ const tautan = (status) =>
 <template>
     <Head title="Verifikasi Identitas" />
 
-    <AppLayout>
+    <AdminLayout>
         <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 md:py-10">
             <h1 class="text-2xl font-extrabold text-gray-800">Verifikasi identitas</h1>
             <p class="mt-1 text-sm text-gray-500">
@@ -104,5 +104,5 @@ const tautan = (status) =>
                 </div>
             </div>
         </div>
-    </AppLayout>
+    </AdminLayout>
 </template>

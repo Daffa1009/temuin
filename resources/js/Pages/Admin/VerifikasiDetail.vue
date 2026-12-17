@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Icon from '@/Components/Icon.vue';
 import InputError from '@/Components/InputError.vue';
@@ -29,7 +29,7 @@ const hapusTanda = () => {
 <template>
     <Head title="Detail Verifikasi Identitas" />
 
-    <AppLayout>
+    <AdminLayout>
         <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 md:py-10">
             <Link :href="route('admin.verifikasi')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900">
                 <Icon name="back" class="h-4 w-4" /> Kembali ke arsip verifikasi
@@ -112,5 +112,5 @@ const hapusTanda = () => {
             @ya="hapusTanda"
             @batal="konfirmasiHapus = false"
         />
-    </AppLayout>
+    </AdminLayout>
 </template>

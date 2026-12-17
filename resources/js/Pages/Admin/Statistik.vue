@@ -1,6 +1,6 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import BarChart from '@/Components/BarChart.vue';
 import Icon from '@/Components/Icon.vue';
 
@@ -31,7 +31,7 @@ const cetak = () => window.print();
 <template>
     <Head title="Statistik Admin" />
 
-    <AppLayout>
+    <AdminLayout>
         <!-- Judul khusus saat dicetak / disimpan sebagai PDF -->
         <div class="print-only mx-auto max-w-6xl px-4 pt-6">
             <h1 class="text-2xl font-extrabold text-gray-900">Statistik Temu.In</h1>
@@ -78,5 +78,5 @@ const cetak = () => window.print();
                 </div>
             </div>
         </section>
-    </AppLayout>
+    </AdminLayout>
 </template>

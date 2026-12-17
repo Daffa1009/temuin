@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -45,7 +45,7 @@ const reset = () => {
 <template>
     <Head title="Laporan Masalah" />
 
-    <AppLayout>
+    <AdminLayout>
         <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 md:py-10">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -102,5 +102,5 @@ const reset = () => {
                 </div>
             </div>
         </div>
-    </AppLayout>
+    </AdminLayout>
 </template>

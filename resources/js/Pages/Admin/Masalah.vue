@@ -1,7 +1,7 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
 import { Head, Link } from '@inertiajs/vue3';
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Icon from '@/Components/Icon.vue';
 import InputError from '@/Components/InputError.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
@@ -32,7 +32,7 @@ const simpan = () => {
 <template>
     <Head title="Laporan Masalah" />
 
-    <AppLayout>
+    <AdminLayout>
         <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 md:py-10">
             <Link :href="route('admin.masalah')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900">
                 <Icon name="back" class="h-4 w-4" /> Kembali ke laporan masalah
@@ -130,5 +130,5 @@ const simpan = () => {
                 </p>
             </div>
         </div>
-    </AppLayout>
+    </AdminLayout>
 </template>
