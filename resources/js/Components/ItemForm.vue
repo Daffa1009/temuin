@@ -193,7 +193,7 @@ onBeforeUnmount(() => {
                     :key="j.n"
                     type="button"
                     class="rounded-2xl border-2 p-4 text-left transition"
-                    :class="form.jenis === j.n ? 'border-gray-800 bg-gray-800 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'"
+                    :class="form.jenis === j.n ? 'border-uin-blue bg-uin-blue text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'"
                     @click="form.jenis = j.n"
                 >
                     <span class="block text-base font-bold">{{ j.t }}</span>
@@ -248,7 +248,7 @@ onBeforeUnmount(() => {
             </div>
 
             <p v-if="statusLokasi" class="mt-2 text-sm" :class="petaUrl ? 'text-emerald-700' : 'text-gray-600'">{{ statusLokasi }}</p>
-            <a v-if="petaUrl" :href="petaUrl" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-gray-800 underline">
+            <a v-if="petaUrl" :href="petaUrl" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-uin-blue underline">
                 <Icon name="pin" class="h-4 w-4" /> Lihat titik di Google Maps
             </a>
 
@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
                 <!-- Foto yang sudah tersimpan (mode edit) -->
                 <div v-for="(f, i) in sisaLama" :key="'lama-' + f.index" class="relative overflow-hidden rounded-2xl ring-1 ring-gray-200">
                     <img :src="f.url" alt="Foto tersimpan" class="aspect-square w-full object-cover" />
-                    <button type="button" class="absolute right-1.5 top-1.5 rounded-full bg-gray-800/80 p-1.5 text-white hover:bg-gray-800" aria-label="Hapus foto" @click="hapusFotoLama(i)">
+                    <button type="button" class="absolute right-1.5 top-1.5 rounded-full bg-uin-blue/80 p-1.5 text-white hover:bg-uin-blue-dark" aria-label="Hapus foto" @click="hapusFotoLama(i)">
                         <Icon name="x" class="h-4 w-4" />
                     </button>
                     <span v-if="i === 0 && pratinjauBaru.length === 0" class="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">Utama</span>
@@ -284,7 +284,7 @@ onBeforeUnmount(() => {
                 <!-- Foto baru yang belum disimpan -->
                 <div v-for="(f, i) in pratinjauBaru" :key="f.url" class="relative overflow-hidden rounded-2xl ring-1 ring-gray-200">
                     <img :src="f.url" alt="Pratinjau foto" class="aspect-square w-full object-cover" />
-                    <button type="button" class="absolute right-1.5 top-1.5 rounded-full bg-gray-800/80 p-1.5 text-white hover:bg-gray-800" aria-label="Batalkan foto" @click="hapusFotoBaru(i)">
+                    <button type="button" class="absolute right-1.5 top-1.5 rounded-full bg-uin-blue/80 p-1.5 text-white hover:bg-uin-blue-dark" aria-label="Batalkan foto" @click="hapusFotoBaru(i)">
                         <Icon name="x" class="h-4 w-4" />
                     </button>
                     <span v-if="sisaLama.length === 0 && i === 0" class="absolute bottom-1.5 left-1.5 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white">Utama</span>
@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
 
         <!-- Verifikasi (hanya barang temuan) -->
         <div v-if="temuan" class="rounded-2xl bg-gray-100 p-4 sm:p-5">
-            <p class="flex items-center gap-2 text-sm font-bold text-gray-800"><Icon name="shield" class="h-5 w-5" /> Verifikasi kepemilikan</p>
+            <p class="flex items-center gap-2 text-sm font-bold text-uin-blue"><Icon name="shield" class="h-5 w-5" /> Verifikasi kepemilikan</p>
             <p class="mt-1 text-sm text-gray-600">Buat satu pertanyaan yang hanya pemilik asli yang tahu jawabannya. Jawaban hanya terlihat olehmu.</p>
 
             <div class="mt-4 space-y-4">

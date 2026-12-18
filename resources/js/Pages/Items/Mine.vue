@@ -36,7 +36,7 @@ const tutupSelesai = () => {
     <AppLayout>
         <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 md:py-10">
             <div class="flex items-center justify-between gap-3">
-                <h1 class="text-2xl font-extrabold text-gray-800">Laporan saya</h1>
+                <h1 class="text-2xl font-extrabold text-uin-blue">Laporan saya</h1>
                 <Link :href="route('items.create')" class="btn btn-primary hidden sm:inline-flex"><Icon name="plus" class="h-4 w-4" /> Laporan baru</Link>
             </div>
 
@@ -58,7 +58,7 @@ const tutupSelesai = () => {
                             <StatusBadge v-if="item.status === 'selesai'" tipe="selesai" />
                             <span v-if="item.klaim_menunggu > 0" class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold leading-none text-amber-800">{{ item.klaim_menunggu }} klaim menunggu</span>
                         </div>
-                        <Link :href="route('items.show', item.id)" class="mt-1.5 block truncate text-base font-bold text-gray-800 hover:underline">{{ item.nama }}</Link>
+                        <Link :href="route('items.show', item.id)" class="mt-1.5 block truncate text-base font-bold text-uin-blue hover:underline">{{ item.nama }}</Link>
                         <p class="truncate text-sm text-gray-500">
                             {{ item.kategori }} · {{ item.lokasi }} · {{ item.status === 'selesai' && item.tanggal_selesai ? `Selesai ${tanggalIndo(item.tanggal_selesai)}` : item.waktu }}
                         </p>

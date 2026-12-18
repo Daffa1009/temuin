@@ -80,7 +80,7 @@ class ClaimController extends Controller
                 // Penemu hanya melihat status identitas, bukan file KTP/selfie.
                 // Begitu identitas tercatat, tombol WhatsApp langsung aktif.
                 'wa_url' => $k->status === 'disetujui' && $k->verifikasi
-                    ? $k->user->linkWa("Halo {$k->user->name}, saya pemilik laporan \"{$k->item->nama}\" di Temu.In. Klaim Anda sudah saya setujui.")
+                    ? $k->user->linkWa("Halo {$k->user->name}, saya pemilik laporan \"{$k->item->nama}\" di TemUIN. Klaim Anda sudah saya setujui.")
                     : null,
                 'bisa_batalkan' => $k->status === 'disetujui' && $k->item->status !== 'selesai',
             ]);
@@ -121,7 +121,7 @@ class ClaimController extends Controller
                 ],
                 // Tombol WhatsApp aktif otomatis setelah identitas tercatat
                 'wa_url' => $k->status === 'disetujui' && $k->verifikasi
-                    ? $k->item->user->linkWa("Halo {$k->item->user->name}, klaim saya atas barang temuan \"{$k->item->nama}\" di Temu.In sudah disetujui. Kapan kita bisa bertemu?")
+                    ? $k->item->user->linkWa("Halo {$k->item->user->name}, klaim saya atas barang temuan \"{$k->item->nama}\" di TemUIN sudah disetujui. Kapan kita bisa bertemu?")
                     : null,
             ]);
 

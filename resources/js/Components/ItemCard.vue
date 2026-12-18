@@ -9,7 +9,7 @@ defineProps({ item: { type: Object, required: true } });
 <template>
     <Link
         :href="route('items.show', item.id)"
-        class="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-900/5 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        class="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-uin-blue/5 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-uin-gold"
     >
         <div class="relative aspect-square w-full bg-gray-100">
             <img
@@ -38,7 +38,7 @@ defineProps({ item: { type: Object, required: true } });
         </div>
 
         <div class="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
-            <h3 class="line-clamp-1 text-sm font-bold text-gray-800 sm:text-base">{{ item.nama }}</h3>
+            <h3 class="line-clamp-1 text-sm font-bold text-uin-blue sm:text-base">{{ item.nama }}</h3>
             <p class="flex items-center gap-1.5 text-xs text-gray-500 sm:text-sm">
                 <Icon name="pin" class="h-4 w-4" />
                 <span class="line-clamp-1">{{ item.lokasi }}</span>

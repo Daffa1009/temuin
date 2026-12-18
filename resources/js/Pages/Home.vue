@@ -92,6 +92,16 @@ const pilihanJenis = [
     { nilai: 'hilang', nama: 'Hilang' },
     { nilai: 'temuan', nama: 'Temuan' },
 ];
+
+// Chip Temuan selalu memakai biru label #2F6FD0 agar beda dari biru UIN tab aktif
+const kelasJenis = (nilai) => {
+    if (nilai === 'temuan') {
+        return filter.jenis === 'temuan'
+            ? 'border-uin-temuan bg-uin-temuan text-white ring-2 ring-uin-temuan/40 ring-offset-2'
+            : 'border-uin-temuan bg-uin-temuan text-white hover:border-uin-temuan';
+    }
+    return { 'chip-aktif': filter.jenis === nilai };
+};
 </script>
 
 <template>
@@ -99,14 +109,14 @@ const pilihanJenis = [
 
     <AppLayout>
         <!-- Hero -->
-        <section class="bg-gray-800 pb-10 pt-8 md:pb-14 md:pt-12">
+        <section class="bg-uin-blue pb-10 pt-8 md:pb-14 md:pt-12">
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="max-w-3xl">
                     <h1 class="text-3xl font-extrabold leading-tight text-white sm:text-4xl md:text-5xl">
-                        Barang hilang? <span class="text-lime-400">Temukan di sini.</span>
+                        Barang hilang? <span class="text-uin-gold">TemUIN aja</span>
                     </h1>
                     <p class="mt-3 text-base text-gray-300 md:text-lg">
-                        Cari barangmu yang hilang, atau laporkan barang yang kamu temukan di kampus.
+                        Cari barangmu yang hilang, atau laporkan barang yang kamu temukan di kampus UIN MY.
                     </p>
                 </div>
 
@@ -118,7 +128,7 @@ const pilihanJenis = [
                         maxlength="60"
                         placeholder="Cari nama atau ciri barang..."
                         aria-label="Cari barang"
-                        class="w-full rounded-2xl border-0 bg-white py-4 pl-12 pr-12 text-base text-gray-800 shadow-lg placeholder:text-gray-400 focus:ring-2 focus:ring-lime-400"
+                        class="w-full rounded-2xl border-0 bg-white py-4 pl-12 pr-12 text-base text-uin-blue shadow-lg placeholder:text-gray-400 focus:ring-2 focus:ring-uin-gold"
                     />
                     <button
                         v-if="filter.q"
@@ -136,7 +146,7 @@ const pilihanJenis = [
                     <Link :href="route('items.create', { jenis: 'temuan' })" class="btn border border-white/20 bg-white/5 text-white hover:bg-white/10">Saya menemukan barang</Link>
                     <p class="text-sm text-gray-400">
                         <span class="font-bold text-white">{{ jumlah.hilang }}</span> hilang ·
-                        <span class="font-bold text-lime-400">{{ jumlah.temuan }}</span> temuan aktif
+                        <span class="font-bold text-uin-gold">{{ jumlah.temuan }}</span> temuan aktif
                         <span v-if="jumlah.selesai"> · <span class="font-bold text-white">{{ jumlah.selesai }}</span> selesai</span>
                     </p>
                 </div>
@@ -150,7 +160,7 @@ const pilihanJenis = [
                 <button
                     type="button"
                     class="-mb-px border-b-2 px-3 pb-2.5 text-sm font-bold transition"
-                    :class="tab === 'tampil' ? 'border-gray-800 text-gray-900' : 'border-transparent text-gray-500 hover:text-gray-800'"
+                    :class="tab === 'tampil' ? 'border-uin-blue text-uin-blue' : 'border-transparent text-gray-500 hover:text-uin-blue'"
                     @click="gantiTab('tampil')"
                 >
                     Aktif
@@ -158,7 +168,7 @@ const pilihanJenis = [
                 <button
                     type="button"
                     class="-mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2.5 text-sm font-bold transition"
-                    :class="tab === 'selesai' ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-gray-500 hover:text-gray-800'"
+                    :class="tab === 'selesai' ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-gray-500 hover:text-uin-blue'"
                     @click="gantiTab('selesai')"
                 >
                     Selesai
@@ -173,7 +183,7 @@ const pilihanJenis = [
                         :key="p.nilai"
                         type="button"
                         class="chip"
-                        :class="{ 'chip-aktif': filter.jenis === p.nilai }"
+                        :class="kelasJenis(p.nilai)"
                         @click="filter.jenis = p.nilai"
                     >
                         {{ p.nama }}
@@ -195,7 +205,7 @@ const pilihanJenis = [
             <div class="mt-5">
                 <!-- Kerangka saat memuat -->
                 <div v-if="memuat" class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-                    <div v-for="n in 8" :key="n" class="animate-pulse overflow-hidden rounded-2xl bg-white ring-1 ring-gray-900/5">
+                    <div v-for="n in 8" :key="n" class="animate-pulse overflow-hidden rounded-2xl bg-white ring-1 ring-uin-blue/5">
                         <div class="aspect-square bg-gray-200"></div>
                         <div class="space-y-2 p-4">
                             <div class="h-4 w-3/4 rounded bg-gray-200"></div>

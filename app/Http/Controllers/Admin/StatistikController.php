@@ -46,12 +46,12 @@ class StatistikController extends Controller
                     [
                         'label' => 'Laporan masuk',
                         'data' => $masuk->all(),
-                        'color' => '#a3e635',
+                        'color' => 'uin-blue',
                     ],
                     [
                         'label' => 'Laporan selesai',
                         'data' => $selesai->all(),
-                        'color' => '#38bdf8',
+                        'color' => 'uin-gold',
                     ],
                 ],
             ],

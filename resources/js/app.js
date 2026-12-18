@@ -5,7 +5,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Temu.In';
+const appName = import.meta.env.VITE_APP_NAME || 'TemUIN';
 
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
@@ -21,6 +21,6 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#A3E635',
+        color: '#D0A828',
     },
 });

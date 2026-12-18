@@ -38,7 +38,7 @@ const kirim = () =>
     <AppLayout>
         <div class="mx-auto max-w-2xl px-4 py-6 sm:px-6 md:py-10">
             <div class="flex items-center gap-3">
-                <h1 class="text-2xl font-extrabold text-gray-800">Edit laporan</h1>
+                <h1 class="text-2xl font-extrabold text-uin-blue">Edit laporan</h1>
                 <StatusBadge :tipe="item.jenis" />
             </div>
 

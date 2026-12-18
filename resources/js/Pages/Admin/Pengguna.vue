@@ -60,7 +60,7 @@ const hapus = () => {
 
     <AdminLayout>
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
-            <h1 class="text-2xl font-extrabold text-gray-800">Kelola pengguna</h1>
+            <h1 class="text-2xl font-extrabold text-uin-blue">Kelola pengguna</h1>
             <p class="mt-1 text-sm text-gray-500">Nonaktifkan akun yang melanggar; akun nonaktif tidak bisa login.</p>
 
             <form class="card mt-5 space-y-3 !p-4" @submit.prevent="cari">
@@ -89,11 +89,11 @@ const hapus = () => {
                 <div v-for="u in users.data" :key="u.id" class="card !p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="flex min-w-0 items-center gap-3">
-                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime-400 text-base font-extrabold text-gray-900">
+                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-uin-gold text-base font-extrabold text-uin-blue">
                                 {{ u.name.charAt(0).toUpperCase() }}
                             </span>
                             <div class="min-w-0">
-                                <p class="truncate font-bold text-gray-800">{{ u.name }}</p>
+                                <p class="truncate font-bold text-uin-blue">{{ u.name }}</p>
                                 <p class="truncate text-sm text-gray-500">{{ u.email }}</p>
                                 <p class="truncate text-xs text-gray-400">WA: {{ u.no_whatsapp ?? '-' }} · Bergabung {{ waktuIndo(u.created_at) }}</p>
                             </div>
@@ -102,7 +102,7 @@ const hapus = () => {
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span
                                 class="rounded-full px-2.5 py-1 text-xs font-bold leading-none"
-                                :class="u.role === 'admin' ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'"
+                                :class="u.role === 'admin' ? 'bg-uin-blue text-white' : 'bg-gray-100 text-gray-600'"
                             >
                                 {{ u.role === 'admin' ? 'Admin' : 'Pengguna' }}
                             </span>

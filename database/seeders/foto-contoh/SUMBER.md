@@ -1,6 +1,6 @@
 # Sumber Foto Contoh
 
-Foto berikut dipakai hanya untuk data contoh di aplikasi Temu.In.
+Foto berikut dipakai hanya untuk data contoh di aplikasi TemUIN.
 Semua foto berasal dari Wikimedia Commons / Openverse dengan lisensi bebas.
 Jika foto diganti atau aplikasi dipakai untuk produksi, cek ulang lisensi masing-masing.
 

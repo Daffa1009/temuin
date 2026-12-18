@@ -63,7 +63,7 @@ const submit = () => {
         <template #bawah>
             <p class="mt-6 text-center text-sm text-gray-600">
                 Sudah punya akun?
-                <Link :href="route('login')" class="font-bold text-gray-900 underline decoration-lime-400 decoration-2 underline-offset-4">Masuk</Link>
+                <Link :href="route('login')" class="font-bold text-uin-blue underline decoration-uin-gold decoration-2 underline-offset-4">Masuk</Link>
             </p>
         </template>
     </GuestLayout>

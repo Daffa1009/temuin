@@ -44,12 +44,12 @@ const hapus = () => {
 
     <AdminLayout>
         <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 md:py-10">
-            <Link :href="route('admin.masalah')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900">
+            <Link :href="route('admin.masalah')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-uin-blue">
                 <Icon name="back" class="h-4 w-4" /> Kembali ke laporan masalah
             </Link>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h1 class="text-2xl font-extrabold text-gray-800">Laporan masalah</h1>
+                <h1 class="text-2xl font-extrabold text-uin-blue">Laporan masalah</h1>
                 <div class="flex items-center gap-2">
                     <StatusBadge :tipe="masalah.status" :label="labelStatus[masalah.status] ?? masalah.status" />
                     <button type="button" class="btn btn-danger !px-3 !py-1.5" @click="hapusTerbuka = true">
@@ -60,7 +60,7 @@ const hapus = () => {
 
             <div class="card mt-5 !p-4">
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Pesan dari penemu</p>
-                <p class="mt-1 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ masalah.pesan }}</p>
+                <p class="mt-1 rounded-xl bg-gray-100 px-3 py-2 text-sm text-uin-blue">{{ masalah.pesan }}</p>
                 <p class="mt-2 text-xs text-gray-400">
                     Dilaporkan {{ masalah.pelapor?.name ?? 'pengguna' }} · {{ masalah.waktu }}
                 </p>
@@ -68,7 +68,7 @@ const hapus = () => {
 
             <!-- Ubah status + catatan -->
             <form class="card mt-4 !p-4" @submit.prevent="simpan">
-                <h2 class="text-lg font-bold text-gray-800">Tindak lanjut admin</h2>
+                <h2 class="text-lg font-bold text-uin-blue">Tindak lanjut admin</h2>
                 <p class="mt-1 text-sm text-gray-500">Ubah status laporan masalah dan tambahkan catatan.</p>
                 <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     <button
@@ -76,7 +76,7 @@ const hapus = () => {
                         :key="s.v"
                         type="button"
                         class="rounded-xl border-2 px-3 py-2.5 text-sm font-bold transition"
-                        :class="form.status === s.v ? 'border-gray-800 bg-gray-800 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'"
+                        :class="form.status === s.v ? 'border-uin-blue bg-uin-blue text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'"
                         @click="form.status = s.v"
                     >
                         {{ s.t }}
@@ -109,18 +109,18 @@ const hapus = () => {
             <div v-if="arsip" class="card mt-4 !p-4">
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Data arsip laporan</p>
                 <dl class="mt-2 grid gap-2 text-sm sm:grid-cols-2">
-                    <div><dt class="text-gray-500">Nama barang</dt><dd class="font-semibold text-gray-800">{{ arsip.nama }}</dd></div>
-                    <div><dt class="text-gray-500">Jenis</dt><dd class="font-semibold text-gray-800">{{ arsip.jenis }}</dd></div>
-                    <div><dt class="text-gray-500">Kategori</dt><dd class="font-semibold text-gray-800">{{ arsip.kategori }}</dd></div>
-                    <div><dt class="text-gray-500">Lokasi</dt><dd class="font-semibold text-gray-800">{{ arsip.lokasi }}</dd></div>
-                    <div><dt class="text-gray-500">Bulan selesai</dt><dd class="font-semibold text-gray-800">{{ arsip.bulan_selesai }}</dd></div>
-                    <div><dt class="text-gray-500">Penemu</dt><dd class="font-semibold text-gray-800">{{ arsip.penemu ?? 'Pengguna dihapus' }}</dd></div>
+                    <div><dt class="text-gray-500">Nama barang</dt><dd class="font-semibold text-uin-blue">{{ arsip.nama }}</dd></div>
+                    <div><dt class="text-gray-500">Jenis</dt><dd class="mt-1"><StatusBadge :tipe="arsip.jenis" /></dd></div>
+                    <div><dt class="text-gray-500">Kategori</dt><dd class="font-semibold text-uin-blue">{{ arsip.kategori }}</dd></div>
+                    <div><dt class="text-gray-500">Lokasi</dt><dd class="font-semibold text-uin-blue">{{ arsip.lokasi }}</dd></div>
+                    <div><dt class="text-gray-500">Bulan selesai</dt><dd class="font-semibold text-uin-blue">{{ arsip.bulan_selesai }}</dd></div>
+                    <div><dt class="text-gray-500">Penemu</dt><dd class="font-semibold text-uin-blue">{{ arsip.penemu ?? 'Pengguna dihapus' }}</dd></div>
                 </dl>
 
                 <div class="mt-3 border-t border-gray-100 pt-3">
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Penerima akhir</p>
                     <template v-if="arsip.penerima">
-                        <p class="mt-1 font-bold text-gray-800">{{ arsip.penerima.name }}</p>
+                        <p class="mt-1 font-bold text-uin-blue">{{ arsip.penerima.name }}</p>
                         <p class="text-sm text-gray-500">{{ arsip.penerima.email }} · WA: {{ arsip.penerima.no_whatsapp ?? '-' }}</p>
                     </template>
                     <p v-else-if="arsip.penerima_dihapus" class="mt-1 text-sm font-semibold text-gray-500">Pengguna dihapus</p>
@@ -129,7 +129,7 @@ const hapus = () => {
 
                 <!-- Foto bukti serah terima -->
                 <div v-if="foto_bukti_url" class="mt-4 border-t border-gray-100 pt-4">
-                    <p class="mb-2 text-sm font-bold text-gray-800">Foto bukti serah terima</p>
+                    <p class="mb-2 text-sm font-bold text-uin-blue">Foto bukti serah terima</p>
                     <a :href="foto_bukti_url" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl bg-gray-100">
                         <img :src="foto_bukti_url" alt="Foto bukti serah terima" class="aspect-[4/3] w-full object-contain" />
                     </a>
@@ -138,7 +138,7 @@ const hapus = () => {
                 <!-- Data identitas penerima dari berkas privat -->
                 <div v-if="verifikasi" class="mt-4 border-t border-gray-100 pt-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <p class="text-sm font-bold text-gray-800">Identitas penerima ({{ verifikasi.jenis_kartu.toUpperCase() }})</p>
+                        <p class="text-sm font-bold text-uin-blue">Identitas penerima ({{ verifikasi.jenis_kartu.toUpperCase() }})</p>
                         <StatusBadge :tipe="verifikasi.status" />
                     </div>
                     <p class="mt-1 text-xs text-gray-400">Dicatat {{ verifikasi.waktu }}</p>

@@ -60,7 +60,7 @@ const hapus = () => {
         <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 md:py-10">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                    <h1 class="text-2xl font-extrabold text-gray-800">Laporan masalah</h1>
+                    <h1 class="text-2xl font-extrabold text-uin-blue">Laporan masalah</h1>
                     <p class="mt-1 text-sm text-gray-500">Kotak masuk laporan masalah dari penemu. Buka detail untuk melihat identitas penerima dan foto bukti.</p>
                 </div>
                 <span v-if="jumlah_baru > 0" class="rounded-full bg-rose-100 px-3 py-1 text-sm font-bold text-rose-700">{{ jumlah_baru }} baru</span>
@@ -92,12 +92,12 @@ const hapus = () => {
                 <div v-for="m in daftar.data" :key="m.id" class="card !p-4">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="truncate font-bold text-gray-800">{{ m.arsip?.nama ?? 'Laporan' }}</p>
+                            <p class="truncate font-bold text-uin-blue">{{ m.arsip?.nama ?? 'Laporan' }}</p>
                             <p class="text-xs text-gray-400">Dilaporkan {{ m.user?.name ?? 'pengguna' }} · {{ waktuIndo(m.created_at) }}</p>
                         </div>
                         <StatusBadge :tipe="m.status" :label="labelStatus[m.status] ?? m.status" />
                     </div>
-                    <p class="mt-2 line-clamp-2 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ m.pesan }}</p>
+                    <p class="mt-2 line-clamp-2 rounded-xl bg-gray-100 px-3 py-2 text-sm text-uin-blue">{{ m.pesan }}</p>
                     <p v-if="m.catatan" class="mt-2 text-xs text-gray-500">Catatan admin: {{ m.catatan }}</p>
                     <div class="mt-3 flex flex-wrap gap-2">
                         <Link :href="route('admin.masalah.show', m.id)" class="btn btn-dark">

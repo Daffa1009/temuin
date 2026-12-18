@@ -73,13 +73,13 @@ const kirim = () => {
         >
             <div
                 v-if="show"
-                class="fixed inset-0 z-[60] flex items-end justify-center bg-gray-900/60 p-4 sm:items-center"
+                class="fixed inset-0 z-[60] flex items-end justify-center bg-uin-blue-dark/60 p-4 sm:items-center"
                 @click.self="batal"
             >
                 <div role="dialog" aria-modal="true" class="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
                     <!-- Langkah 1: pilih penerima -->
                     <template v-if="langkah === 'penerima'">
-                        <h3 class="text-lg font-bold text-gray-800">Barang sudah kembali?</h3>
+                        <h3 class="text-lg font-bold text-uin-blue">Barang sudah kembali?</h3>
                         <p class="mt-2 text-sm leading-relaxed text-gray-600">Pilih penerima akhir barang dari daftar pengklaim yang disetujui.</p>
 
                         <div class="mt-4 space-y-2">
@@ -87,14 +87,14 @@ const kirim = () => {
                                 v-for="p in penerima"
                                 :key="p.user_id"
                                 class="flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm"
-                                :class="form.penerima_id === p.user_id ? 'border-gray-800 bg-gray-50 font-bold text-gray-900' : 'border-gray-200 text-gray-700'"
+                                :class="form.penerima_id === p.user_id ? 'border-uin-blue bg-gray-50 font-bold text-uin-blue' : 'border-gray-200 text-gray-700'"
                             >
                                 <input
                                     v-model="form.penerima_id"
                                     type="radio"
                                     :value="p.user_id"
                                     name="penerima_id"
-                                    class="border-gray-300 text-gray-800 focus:ring-lime-400"
+                                    class="border-gray-300 text-uin-blue focus:ring-uin-gold"
                                 />
                                 {{ p.nama }}
                             </label>
@@ -111,10 +111,10 @@ const kirim = () => {
 
                     <!-- Langkah 2: ambil foto bukti lewat kamera -->
                     <template v-else-if="langkah === 'foto'">
-                        <h3 class="text-lg font-bold text-gray-800">Ambil foto bukti serah terima</h3>
+                        <h3 class="text-lg font-bold text-uin-blue">Ambil foto bukti serah terima</h3>
                         <p class="mt-2 text-sm leading-relaxed text-gray-600">
                             Foto penemu, penerima, dan barang bersama-sama lewat kamera langsung.
-                            <span v-if="namaPenerima">Penerima: <span class="font-semibold text-gray-800">{{ namaPenerima }}</span>.</span>
+                            <span v-if="namaPenerima">Penerima: <span class="font-semibold text-uin-blue">{{ namaPenerima }}</span>.</span>
                         </p>
 
                         <div class="mt-4">
@@ -139,12 +139,12 @@ const kirim = () => {
 
                     <!-- Langkah 3: konfirmasi penutupan laporan -->
                     <template v-else>
-                        <h3 class="text-lg font-bold text-gray-800">Barang sudah kembali?</h3>
+                        <h3 class="text-lg font-bold text-uin-blue">Barang sudah kembali?</h3>
                         <p class="mt-2 text-sm leading-relaxed text-gray-600">
                             Pastikan barang sudah diserahkan ke pemilik yang tepat. Setelah ini laporan ditutup.
                         </p>
                         <div v-if="namaPenerima" class="mt-3 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-700">
-                            Penerima akhir: <span class="font-bold text-gray-800">{{ namaPenerima }}</span>
+                            Penerima akhir: <span class="font-bold text-uin-blue">{{ namaPenerima }}</span>
                         </div>
                         <p class="mt-3 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-900">
                             Foto bukti tersimpan privat dan dapat dibuka oleh admin serta Anda sebagai penemu laporan.

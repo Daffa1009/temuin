@@ -17,7 +17,7 @@ const form = useForm({
 <template>
     <section>
         <header>
-            <h2 class="text-lg font-bold text-gray-800">Informasi profil</h2>
+            <h2 class="text-lg font-bold text-uin-blue">Informasi profil</h2>
             <p class="mt-1 text-sm text-gray-600">Nomor WhatsApp dipakai untuk tautan chat setelah klaim disetujui.</p>
         </header>
 

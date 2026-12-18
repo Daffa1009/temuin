@@ -39,12 +39,12 @@ const hapusDataIdentitas = () => {
 
     <AdminLayout>
         <div class="mx-auto max-w-4xl px-4 py-6 sm:px-6 md:py-10">
-            <Link :href="route('admin.verifikasi')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900">
+            <Link :href="route('admin.verifikasi')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-uin-blue">
                 <Icon name="back" class="h-4 w-4" /> Kembali ke arsip verifikasi
             </Link>
 
             <div class="flex flex-wrap items-center justify-between gap-2">
-                <h1 class="text-2xl font-extrabold text-gray-800">Arsip verifikasi identitas</h1>
+                <h1 class="text-2xl font-extrabold text-uin-blue">Arsip verifikasi identitas</h1>
                 <StatusBadge :tipe="verifikasi.status" />
             </div>
             <p class="mt-1 text-xs text-gray-500">Setiap pembukaan halaman dan berkas ini dicatat ke Log Akses admin.</p>
@@ -52,13 +52,13 @@ const hapusDataIdentitas = () => {
             <div class="mt-5 grid gap-4 sm:grid-cols-2">
                 <div class="card !p-4">
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Pengklaim</p>
-                    <p class="mt-1 font-bold text-gray-800">{{ verifikasi.claim.pengklaim.name }}</p>
+                    <p class="mt-1 font-bold text-uin-blue">{{ verifikasi.claim.pengklaim.name }}</p>
                     <p class="text-sm text-gray-500">{{ verifikasi.claim.pengklaim.email }}</p>
                     <p class="text-sm text-gray-500">WA: {{ verifikasi.claim.pengklaim.no_whatsapp ?? '-' }}</p>
                 </div>
                 <div class="card !p-4">
                     <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Klaim</p>
-                    <Link :href="route('items.show', verifikasi.claim.item.id)" class="mt-1 block truncate font-bold text-gray-800 hover:underline">
+                    <Link :href="route('items.show', verifikasi.claim.item.id)" class="mt-1 block truncate font-bold text-uin-blue hover:underline">
                         {{ verifikasi.claim.item.nama }}
                     </Link>
                     <p class="text-sm text-gray-500">Status laporan: {{ verifikasi.claim.item.status }} · Klaim: {{ verifikasi.claim.status }}</p>
@@ -68,7 +68,7 @@ const hapusDataIdentitas = () => {
 
             <div class="card mt-4 !p-4">
                 <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Jawaban verifikasi pengklaim</p>
-                <p class="mt-1 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800">{{ verifikasi.claim.jawaban }}</p>
+                <p class="mt-1 rounded-xl bg-gray-100 px-3 py-2 text-sm text-uin-blue">{{ verifikasi.claim.jawaban }}</p>
             </div>
 
             <!-- Berkas dari disk privat (hanya bisa dibuka lewat route admin) -->
@@ -80,13 +80,13 @@ const hapusDataIdentitas = () => {
             </div>
             <div v-else class="mt-5 grid gap-4 sm:grid-cols-2">
                 <div class="card !p-4">
-                    <p class="mb-2 text-sm font-bold text-gray-800">Foto {{ verifikasi.jenis_kartu.toUpperCase() }}</p>
+                    <p class="mb-2 text-sm font-bold text-uin-blue">Foto {{ verifikasi.jenis_kartu.toUpperCase() }}</p>
                     <div class="overflow-hidden rounded-xl bg-gray-100">
                         <img :src="verifikasi.berkas.kartu" alt="Foto kartu identitas" class="aspect-[4/3] w-full object-contain" />
                     </div>
                 </div>
                 <div class="card !p-4">
-                    <p class="mb-2 text-sm font-bold text-gray-800">Foto selfie memegang kartu</p>
+                    <p class="mb-2 text-sm font-bold text-uin-blue">Foto selfie memegang kartu</p>
                     <div class="overflow-hidden rounded-xl bg-gray-100">
                         <img :src="verifikasi.berkas.selfie" alt="Foto selfie memegang kartu" class="aspect-[4/3] w-full object-contain" />
                     </div>
@@ -97,7 +97,7 @@ const hapusDataIdentitas = () => {
             <div v-if="!verifikasi.file_dihapus" class="card mt-4 !p-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="text-sm font-bold text-gray-800">Hapus data identitas</p>
+                        <p class="text-sm font-bold text-uin-blue">Hapus data identitas</p>
                         <p class="mt-1 text-xs text-gray-500">
                             Hapus foto kartu dan selfie secara permanen. Nama pengklaim, jenis kartu, dan waktu pencatatan tetap tersimpan.
                         </p>
@@ -123,7 +123,7 @@ const hapusDataIdentitas = () => {
                 </div>
 
                 <form v-else class="card mt-5" @submit.prevent="tandai">
-                    <h2 class="text-lg font-bold text-gray-800">Tandai mencurigakan</h2>
+                    <h2 class="text-lg font-bold text-uin-blue">Tandai mencurigakan</h2>
                     <p class="mt-1 text-sm text-gray-500">Jika identitas ini dicurigai dipakai untuk klaim palsu, tandai beserta catatannya.</p>
                     <label for="catatan" class="mb-1.5 mt-4 block text-sm font-semibold text-gray-700">Catatan</label>
                     <textarea id="catatan" v-model="form.catatan" rows="3" maxlength="255" class="input" placeholder="Contoh: foto kartu tidak sesuai dengan nama pengklaim..."></textarea>

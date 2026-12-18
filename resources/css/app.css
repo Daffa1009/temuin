@@ -3,24 +3,35 @@
 @tailwind utilities;
 
 @layer base {
+    :root {
+        /* Palet UIN dalam channel RGB (dipakai token Tailwind & Chart.js) */
+        --uin-blue: 40 48 104; /* #283068 */
+        --uin-blue-dark: 30 37 82; /* #1E2552 */
+        --uin-gold: 208 168 40; /* #D0A828 */
+        --uin-gold-hover: 184 146 31; /* #B8921F */
+        --uin-gold-ink: 138 109 18; /* #8A6D12 */
+        --uin-gold-soft: 248 242 220; /* latar lembut aksen emas */
+        --uin-green: 46 157 79; /* #2E9D4F */
+        --uin-temuan: 47 111 208; /* #2F6FD0 — label Temuan, beda dari biru UIN */
+    }
     html {
         -webkit-tap-highlight-color: transparent;
     }
     body {
-        @apply bg-gray-100 text-gray-800;
+        @apply bg-gray-100 text-uin-blue;
     }
 }
 
 /* Gaya yang dipakai berulang, ditulis sekali di sini */
 @layer components {
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-uin-gold focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
     }
     .btn-primary {
-        @apply bg-lime-400 text-gray-900 hover:bg-lime-300 active:bg-lime-500;
+        @apply bg-uin-gold text-uin-blue hover:bg-uin-gold-hover active:bg-uin-gold-hover;
     }
     .btn-dark {
-        @apply bg-gray-800 text-white hover:bg-gray-700 active:bg-gray-900;
+        @apply bg-uin-blue text-white hover:bg-uin-blue-dark active:bg-uin-blue-dark;
     }
     .btn-light {
         @apply border border-gray-200 bg-white text-gray-700 hover:bg-gray-50;
@@ -29,16 +40,16 @@
         @apply bg-rose-600 text-white hover:bg-rose-500 focus-visible:ring-rose-500;
     }
     .card {
-        @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-900/5 sm:p-6;
+        @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-uin-blue/5 sm:p-6;
     }
     .input {
-        @apply block w-full rounded-xl border-gray-300 bg-white text-sm text-gray-800 shadow-sm placeholder:text-gray-400 focus:border-gray-800 focus:ring-lime-400;
+        @apply block w-full rounded-xl border-gray-300 bg-white text-sm text-uin-blue shadow-sm placeholder:text-gray-400 focus:border-uin-blue focus:ring-uin-gold;
     }
     .chip {
         @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-600 transition hover:border-gray-400;
     }
     .chip-aktif {
-        @apply border-gray-800 bg-gray-800 text-white hover:border-gray-800;
+        @apply border-uin-blue bg-uin-blue text-white hover:border-uin-blue;
     }
 }
 

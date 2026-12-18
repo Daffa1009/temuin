@@ -118,12 +118,12 @@ class ItemController extends Controller
             if ($item->jenis === 'hilang') {
                 // Barang hilang: siapa pun yang login boleh menghubungi pemilik
                 $waUrl = $penemu->linkWa(
-                    "Halo {$penemu->name}, saya menemukan barang yang Anda laporkan hilang di Temu.In: {$item->nama}."
+                    "Halo {$penemu->name}, saya menemukan barang yang Anda laporkan hilang di TemUIN: {$item->nama}."
                 );
             } elseif ($klaimSaya?->status === 'disetujui' && $klaimSaya->verifikasi) {
                 // Barang temuan: aktif setelah klaim disetujui dan identitas tercatat (tanpa antrean admin)
                 $waUrl = $penemu->linkWa(
-                    "Halo {$penemu->name}, klaim saya atas barang temuan \"{$item->nama}\" di Temu.In sudah disetujui. Kapan kita bisa bertemu?"
+                    "Halo {$penemu->name}, klaim saya atas barang temuan \"{$item->nama}\" di TemUIN sudah disetujui. Kapan kita bisa bertemu?"
                 );
             }
         }
@@ -167,7 +167,7 @@ class ItemController extends Controller
                     'identitas_tercatat' => (bool) $k->verifikasi,
                     // Penemu hanya melihat status identitas, bukan file KTP/selfie
                     'wa_url' => $k->status === 'disetujui' && $k->verifikasi
-                        ? $k->user->linkWa("Halo {$k->user->name}, saya pemilik laporan \"{$item->nama}\" di Temu.In. Klaim Anda sudah saya setujui.")
+                        ? $k->user->linkWa("Halo {$k->user->name}, saya pemilik laporan \"{$item->nama}\" di TemUIN. Klaim Anda sudah saya setujui.")
                         : null,
                     'waktu' => $k->created_at->diffForHumans(),
                 ]);

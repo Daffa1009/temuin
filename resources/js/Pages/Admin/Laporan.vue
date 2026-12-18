@@ -62,7 +62,7 @@ const hapus = () => {
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h1 class="text-2xl font-extrabold text-gray-800">Kelola laporan</h1>
+                    <h1 class="text-2xl font-extrabold text-uin-blue">Kelola laporan</h1>
                     <p class="mt-1 text-sm text-gray-500">Lihat dan hapus laporan. Data arsip statistik tidak ikut terhapus.</p>
                 </div>
                 <Link :href="route('admin.masalah')" class="btn btn-light">
@@ -121,7 +121,7 @@ const hapus = () => {
                             <StatusBadge v-else-if="item.status === 'selesai'" tipe="selesai" />
                             <StatusBadge v-else tipe="aktif" />
                         </div>
-                        <Link :href="route('items.show', item.id)" class="mt-1.5 block truncate text-base font-bold text-gray-800 hover:underline">{{ item.nama }}</Link>
+                        <Link :href="route('items.show', item.id)" class="mt-1.5 block truncate text-base font-bold text-uin-blue hover:underline">{{ item.nama }}</Link>
                         <p class="truncate text-sm text-gray-500">{{ item.kategori }} · {{ item.lokasi }} · oleh {{ item.user?.name }}</p>
                         <p class="text-xs text-gray-400">Dibuat {{ waktuIndo(item.created_at) }}</p>
 

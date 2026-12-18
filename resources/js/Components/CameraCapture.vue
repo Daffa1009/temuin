@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
     <div class="rounded-2xl border border-gray-200 bg-white p-4">
         <div class="flex items-start justify-between gap-2">
             <div>
-                <p class="text-sm font-bold text-gray-800">{{ judul }}</p>
+                <p class="text-sm font-bold text-uin-blue">{{ judul }}</p>
                 <p v-if="petunjuk" class="mt-0.5 text-xs text-gray-500">{{ petunjuk }}</p>
             </div>
             <span v-if="modelValue" class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800">Siap</span>
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
 
         <!-- Kamera aktif -->
         <template v-else-if="mode === 'kamera'">
-            <div class="relative mt-3 overflow-hidden rounded-xl bg-gray-900">
+            <div class="relative mt-3 overflow-hidden rounded-xl bg-uin-blue-dark">
                 <video
                     ref="video"
                     autoplay

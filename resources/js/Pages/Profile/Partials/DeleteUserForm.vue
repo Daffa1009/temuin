@@ -41,7 +41,7 @@ const closeModal = () => {
 <template>
     <section class="space-y-6">
         <header>
-            <h2 class="text-lg font-bold text-gray-800">
+            <h2 class="text-lg font-bold text-uin-blue">
                 Hapus akun
             </h2>
 
@@ -55,7 +55,7 @@ const closeModal = () => {
         <Modal :show="confirmingUserDeletion" @close="closeModal">
             <div class="p-6">
                 <h2
-                    class="text-lg font-bold text-gray-800"
+                    class="text-lg font-bold text-uin-blue"
                 >
                     Yakin ingin menghapus akun?
                 </h2>

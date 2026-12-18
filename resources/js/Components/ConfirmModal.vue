@@ -21,12 +21,12 @@ defineEmits(['ya', 'batal']);
         >
             <div
                 v-if="show"
-                class="fixed inset-0 z-[60] flex items-end justify-center bg-gray-900/60 p-4 sm:items-center"
+                class="fixed inset-0 z-[60] flex items-end justify-center bg-uin-blue-dark/60 p-4 sm:items-center"
                 @click.self="$emit('batal')"
                 @keydown.esc="$emit('batal')"
             >
                 <div role="dialog" aria-modal="true" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-                    <h3 class="text-lg font-bold text-gray-800">{{ judul }}</h3>
+                    <h3 class="text-lg font-bold text-uin-blue">{{ judul }}</h3>
                     <p v-if="pesan" class="mt-2 text-sm leading-relaxed text-gray-600">{{ pesan }}</p>
                     <slot />
                     <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

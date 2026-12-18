@@ -39,11 +39,11 @@ watch(
                 v-if="tampil"
                 role="status"
                 class="pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl px-4 py-3 text-sm font-medium shadow-lg"
-                :class="galat ? 'bg-rose-600 text-white' : 'bg-gray-800 text-white'"
+                :class="galat ? 'bg-rose-600 text-white' : 'bg-uin-blue text-white'"
             >
                 <span
                     class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                    :class="galat ? 'bg-white text-rose-600' : 'bg-lime-400 text-gray-900'"
+                    :class="galat ? 'bg-white text-rose-600' : 'bg-uin-gold text-uin-blue'"
                 >
                     <Icon :name="galat ? 'x' : 'check'" class="h-3 w-3" />
                 </span>

@@ -121,14 +121,14 @@ const cta = computed(() => {
 
     <AppLayout>
         <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 md:py-8">
-            <Link :href="route('home')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900">
+            <Link :href="route('home')" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-uin-blue">
                 <Icon name="back" class="h-4 w-4" /> Kembali ke beranda
             </Link>
 
             <div class="grid gap-6 lg:grid-cols-5">
                 <!-- Foto -->
                 <div class="lg:col-span-3">
-                    <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-900/5">
+                    <div class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-uin-blue/5">
                         <template v-if="fotoList.length">
                             <div class="relative">
                                 <img :src="fotoList[fotoAktif]" :alt="item.nama" class="aspect-square w-full object-cover sm:aspect-[4/3]" />
@@ -142,7 +142,7 @@ const cta = computed(() => {
                                     :key="foto"
                                     type="button"
                                     class="overflow-hidden rounded-xl ring-2 transition"
-                                    :class="i === fotoAktif ? 'ring-gray-800' : 'ring-transparent hover:ring-gray-300'"
+                                    :class="i === fotoAktif ? 'ring-uin-blue' : 'ring-transparent hover:ring-gray-300'"
                                     :aria-label="`Lihat foto ${i + 1}`"
                                     @click="fotoAktif = i"
                                 >
@@ -166,7 +166,7 @@ const cta = computed(() => {
                                 <StatusBadge v-if="item.status === 'diproses'" tipe="diproses" />
                                 <StatusBadge v-if="item.status === 'selesai'" tipe="selesai" />
                             </div>
-                            <h1 class="mt-3 text-2xl font-extrabold leading-snug text-gray-800">{{ item.nama }}</h1>
+                            <h1 class="mt-3 text-2xl font-extrabold leading-snug text-uin-blue">{{ item.nama }}</h1>
 
                             <dl class="mt-4 space-y-2.5 text-sm">
                                 <div class="flex items-center gap-2.5 text-gray-600">
@@ -181,7 +181,7 @@ const cta = computed(() => {
                                 </div>
                                 <div class="flex items-center gap-2.5 text-gray-600">
                                     <Icon name="clock" class="h-4 w-4 text-gray-400" /> <dt class="sr-only">Dilaporkan</dt>
-                                    <dd>Dilaporkan {{ item.waktu }} oleh <span class="font-semibold text-gray-800">{{ pembuat.name }}</span></dd>
+                                    <dd>Dilaporkan {{ item.waktu }} oleh <span class="font-semibold text-uin-blue">{{ pembuat.name }}</span></dd>
                                 </div>
                             </dl>
 
@@ -200,7 +200,7 @@ const cta = computed(() => {
                         <div id="aksi" class="card scroll-mt-24 space-y-4">
                             <!-- Pemilik laporan -->
                             <template v-if="is_owner">
-                                <p class="text-sm font-bold text-gray-800">Ini laporan Anda</p>
+                                <p class="text-sm font-bold text-uin-blue">Ini laporan Anda</p>
                                 <div class="flex flex-wrap gap-2">
                                     <Link v-if="item.status === 'aktif'" :href="route('items.edit', item.id)" class="btn btn-light">
                                         <Icon name="pencil" class="h-4 w-4" /> Edit
@@ -241,21 +241,21 @@ const cta = computed(() => {
                                 <div v-if="item.jenis === 'temuan'" class="space-y-3 border-t border-gray-100 pt-4">
                                     <div class="rounded-xl bg-gray-100 p-3 text-sm">
                                         <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Pertanyaan verifikasi</p>
-                                        <p class="mt-1 font-medium text-gray-800">{{ item.pertanyaan_verifikasi }}</p>
+                                        <p class="mt-1 font-medium text-uin-blue">{{ item.pertanyaan_verifikasi }}</p>
                                         <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Jawaban Anda (rahasia)</p>
-                                        <p class="mt-1 font-medium text-gray-800">{{ jawaban_asli }}</p>
+                                        <p class="mt-1 font-medium text-uin-blue">{{ jawaban_asli }}</p>
                                     </div>
 
-                                    <p class="text-sm font-bold text-gray-800">Klaim masuk ({{ klaim.length }})</p>
+                                    <p class="text-sm font-bold text-uin-blue">Klaim masuk ({{ klaim.length }})</p>
                                     <p v-if="klaim.length === 0" class="text-sm text-gray-500">Belum ada yang mengklaim barang ini.</p>
 
                                     <div v-for="k in klaim" :key="k.id" class="rounded-xl border border-gray-200 p-3">
                                         <div class="flex items-center justify-between gap-2">
-                                            <p class="text-sm font-bold text-gray-800">{{ k.nama }}</p>
+                                            <p class="text-sm font-bold text-uin-blue">{{ k.nama }}</p>
                                             <StatusBadge :tipe="k.status" />
                                         </div>
                                         <p class="text-xs text-gray-400">{{ k.waktu }}</p>
-                                        <p class="mt-2 rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-800">"{{ k.jawaban }}"</p>
+                                        <p class="mt-2 rounded-lg bg-gray-100 px-3 py-2 text-sm text-uin-blue">"{{ k.jawaban }}"</p>
 
                                         <!-- Status identitas (penemu tidak melihat file) -->
                                         <div v-if="k.status === 'disetujui'" class="mt-2">
@@ -303,7 +303,7 @@ const cta = computed(() => {
                                     </p>
                                 </div>
                                 <Link v-if="item.status !== 'selesai'" :href="route('login')" class="btn btn-primary w-full">Masuk</Link>
-                                <p v-if="item.status !== 'selesai'" class="text-center text-sm text-gray-500">Belum punya akun? <Link :href="route('register')" class="font-bold text-gray-800 underline">Daftar</Link></p>
+                                <p v-if="item.status !== 'selesai'" class="text-center text-sm text-gray-500">Belum punya akun? <Link :href="route('register')" class="font-bold text-uin-blue underline">Daftar</Link></p>
                             </template>
 
                             <!-- Barang hilang, pengunjung login -->
@@ -328,10 +328,10 @@ const cta = computed(() => {
 
                                 <template v-else-if="klaim_saya">
                                     <div class="flex items-center justify-between">
-                                        <p class="text-sm font-bold text-gray-800">Klaim Anda</p>
+                                        <p class="text-sm font-bold text-uin-blue">Klaim Anda</p>
                                         <StatusBadge :tipe="klaim_saya.status" />
                                     </div>
-                                    <p class="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-800">"{{ klaim_saya.jawaban }}"</p>
+                                    <p class="rounded-lg bg-gray-100 px-3 py-2 text-sm text-uin-blue">"{{ klaim_saya.jawaban }}"</p>
 
                                     <template v-if="klaim_saya.status === 'menunggu'">
                                         <p class="text-sm text-gray-600">Penemu sedang memeriksa jawabanmu. Kamu akan melihat langkah verifikasi identitas di sini setelah disetujui.</p>
@@ -367,12 +367,12 @@ const cta = computed(() => {
                                 </template>
 
                                 <form v-else @submit.prevent="kirimKlaim" class="space-y-3">
-                                    <div class="flex items-center gap-2 text-sm font-bold text-gray-800">
+                                    <div class="flex items-center gap-2 text-sm font-bold text-uin-blue">
                                         <Icon name="shield" class="h-5 w-5" /> Ini barangmu? Buktikan dulu.
                                     </div>
                                     <div class="rounded-xl bg-gray-100 p-3">
                                         <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Pertanyaan dari penemu</p>
-                                        <p class="mt-1 text-sm font-semibold text-gray-800">{{ item.pertanyaan_verifikasi }}</p>
+                                        <p class="mt-1 text-sm font-semibold text-uin-blue">{{ item.pertanyaan_verifikasi }}</p>
                                     </div>
                                     <div>
                                         <label for="jawaban" class="sr-only">Jawabanmu</label>
@@ -385,9 +385,9 @@ const cta = computed(() => {
                         </div>
 
                         <!-- Tips keamanan -->
-                        <div class="flex items-start gap-3 rounded-2xl bg-lime-100 p-4 text-sm text-gray-700">
-                            <Icon name="shield" class="mt-0.5 h-5 w-5 text-gray-800" />
-                            <p><span class="font-bold text-gray-800">Tips aman:</span> bertemu di tempat ramai di area kampus, cek barang sebelum diserahkan, dan jangan transfer uang sebelum bertemu.</p>
+                        <div class="flex items-start gap-3 rounded-2xl bg-uin-gold-soft p-4 text-sm text-gray-700">
+                            <Icon name="shield" class="mt-0.5 h-5 w-5 text-uin-blue" />
+                            <p><span class="font-bold text-uin-blue">Tips aman:</span> bertemu di tempat ramai di area kampus, cek barang sebelum diserahkan, dan jangan transfer uang sebelum bertemu.</p>
                         </div>
                     </div>
                 </div>

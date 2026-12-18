@@ -70,3 +70,10 @@ export async function kompresFoto(file, sisiMaks = 1280) {
     const namaBaru = file.name.replace(/\.[^.]+$/, '') + '.jpg';
     return new File([blob], namaBaru, { type: 'image/jpeg' });
 }
+
+/** Ambil token warna dari :root (mis. 'uin-blue') sebagai string rgb untuk canvas/Chart.js. */
+export function warnaToken(nama, cadangan) {
+    if (typeof document === 'undefined') return cadangan;
+    const nilai = getComputedStyle(document.documentElement).getPropertyValue(`--${nama}`).trim();
+    return nilai ? `rgb(${nilai.split(/\s+/).join(', ')})` : cadangan;
+}

@@ -33,7 +33,7 @@ const labelIdentitas = {
 
     <AppLayout>
         <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 md:py-10">
-            <h1 class="text-2xl font-extrabold text-gray-800">Klaim masuk</h1>
+            <h1 class="text-2xl font-extrabold text-uin-blue">Klaim masuk</h1>
             <p class="mt-1 text-sm text-gray-500">Bandingkan jawaban pengklaim dengan jawabanmu, lalu putuskan.</p>
 
             <div class="mt-6 space-y-4">
@@ -47,8 +47,11 @@ const labelIdentitas = {
                         </Link>
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
-                                <Link :href="route('items.show', k.item.id)" class="truncate font-bold text-gray-800 hover:underline">{{ k.item.nama }}</Link>
-                                <StatusBadge :tipe="k.status" />
+                                <Link :href="route('items.show', k.item.id)" class="truncate font-bold text-uin-blue hover:underline">{{ k.item.nama }}</Link>
+                                <div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                                    <StatusBadge :tipe="k.item.jenis" />
+                                    <StatusBadge :tipe="k.status" />
+                                </div>
                             </div>
                             <p class="text-sm text-gray-500">Diklaim oleh <span class="font-semibold text-gray-700">{{ k.nama }}</span> · {{ k.waktu }}</p>
                         </div>
@@ -57,15 +60,15 @@ const labelIdentitas = {
                     <div class="mt-4 grid gap-3 sm:grid-cols-2">
                         <div class="rounded-xl bg-gray-100 p-3 sm:col-span-2">
                             <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Pertanyaan</p>
-                            <p class="mt-1 text-sm font-medium text-gray-800">{{ k.item.pertanyaan }}</p>
+                            <p class="mt-1 text-sm font-medium text-uin-blue">{{ k.item.pertanyaan }}</p>
                         </div>
                         <div class="rounded-xl border border-gray-200 p-3">
                             <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Jawaban pengklaim</p>
-                            <p class="mt-1 text-sm font-semibold text-gray-800">"{{ k.jawaban }}"</p>
+                            <p class="mt-1 text-sm font-semibold text-uin-blue">"{{ k.jawaban }}"</p>
                         </div>
                         <div class="rounded-xl border border-gray-200 p-3">
                             <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Jawaban Anda</p>
-                            <p class="mt-1 text-sm font-semibold text-gray-800">"{{ k.item.jawaban_asli }}"</p>
+                            <p class="mt-1 text-sm font-semibold text-uin-blue">"{{ k.item.jawaban_asli }}"</p>
                         </div>
                     </div>
 

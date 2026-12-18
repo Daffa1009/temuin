@@ -27,7 +27,7 @@ const filterObjek = (nilai) => {
 
     <AdminLayout>
         <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 md:py-10">
-            <h1 class="text-2xl font-extrabold text-gray-800">Log akses</h1>
+            <h1 class="text-2xl font-extrabold text-uin-blue">Log akses</h1>
             <p class="mt-1 text-sm text-gray-500">Catatan setiap akses admin ke foto identitas, foto bukti, dan detail laporan masalah.</p>
 
             <div class="mt-5 flex flex-wrap gap-2">
@@ -54,7 +54,7 @@ const filterObjek = (nilai) => {
 
                 <div v-for="l in logs.data" :key="l.id" class="card !p-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <p class="text-sm font-bold text-gray-800">{{ l.admin?.name ?? 'Admin' }}</p>
+                        <p class="text-sm font-bold text-uin-blue">{{ l.admin?.name ?? 'Admin' }}</p>
                         <span class="text-xs text-gray-400">{{ waktuIndo(l.waktu) }}</span>
                     </div>
                     <p class="mt-1 text-sm text-gray-600">
@@ -63,7 +63,7 @@ const filterObjek = (nilai) => {
                             <span class="text-gray-400">(#{{ l.objek_id }})</span>
                         </template>
                         <template v-else>
-                            Membuka <span class="font-semibold text-gray-800">{{ labelObjek[l.objek] ?? l.objek }}</span>
+                            Membuka <span class="font-semibold text-uin-blue">{{ labelObjek[l.objek] ?? l.objek }}</span>
                             <span class="text-gray-400">(#{{ l.objek_id }})</span>
                         </template>
                     </p>

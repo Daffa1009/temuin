@@ -47,7 +47,7 @@ const reset = () => {
 
     <AdminLayout>
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
-            <h1 class="text-2xl font-extrabold text-gray-800">Kelola klaim</h1>
+            <h1 class="text-2xl font-extrabold text-uin-blue">Kelola klaim</h1>
             <p class="mt-1 text-sm text-gray-500">Daftar seluruh klaim beserta laporan dan pengklaimnya.</p>
 
             <form class="card mt-5 space-y-3 !p-4" @submit.prevent="cari">
@@ -86,9 +86,12 @@ const reset = () => {
                 <div v-for="k in klaim.data" :key="k.id" class="card !p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <Link :href="route('items.show', k.item.id)" class="block truncate font-bold text-gray-800 hover:underline">{{ k.item.nama }}</Link>
-                            <p class="truncate text-sm text-gray-500">{{ k.item.jenis }} · status laporan {{ k.item.status }}</p>
-                            <p class="truncate text-sm text-gray-600">Pengklaim: <span class="font-semibold text-gray-800">{{ k.user?.name }}</span> · {{ k.user?.email }}</p>
+                            <Link :href="route('items.show', k.item.id)" class="block truncate font-bold text-uin-blue hover:underline">{{ k.item.nama }}</Link>
+                            <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                <StatusBadge :tipe="k.item.jenis" />
+                                <span class="text-xs text-gray-500">status laporan {{ k.item.status }}</span>
+                            </div>
+                            <p class="truncate text-sm text-gray-600">Pengklaim: <span class="font-semibold text-uin-blue">{{ k.user?.name }}</span> · {{ k.user?.email }}</p>
                             <p class="text-xs text-gray-400">Diajukan {{ waktuIndo(k.created_at) }}</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">

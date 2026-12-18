@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Chart, registerables } from 'chart.js';
+import { warnaToken } from '@/helpers';
 
 Chart.register(...registerables);
 
@@ -14,9 +15,26 @@ const props = defineProps({
 const kanvas = ref(null);
 let grafik = null;
 
+// Warna default biru UIN; data bisa memakai nama token (mis. 'uin-gold') atau warna CSS langsung
 const kumpulan = props.datasets.length
     ? props.datasets
-    : [{ label: 'Laporan', data: props.data, color: '#a3e635' }];
+    : [{ label: 'Laporan', data: props.data, color: 'uin-blue' }];
+
+const cadangan = {
+    'uin-blue': '#283068',
+    'uin-blue-dark': '#1E2552',
+    'uin-gold': '#D0A828',
+    'uin-gold-hover': '#B8921F',
+    'uin-green': '#2E9D4F',
+    'uin-temuan': '#2F6FD0',
+};
+
+const warna = (nilai) => {
+    let teks = nilai ? String(nilai) : 'uin-blue';
+    if (teks === 'temuan') teks = 'uin-temuan';
+    if (teks.startsWith('uin-')) return warnaToken(teks, cadangan[teks] ?? cadangan['uin-blue']);
+    return teks;
+};
 
 onMounted(() => {
     grafik = new Chart(kanvas.value, {
@@ -26,7 +44,7 @@ onMounted(() => {
             datasets: kumpulan.map((d) => ({
                 label: d.label,
                 data: d.data,
-                backgroundColor: d.color ?? '#a3e635',
+                backgroundColor: warna(d.color),
                 borderRadius: 8,
                 maxBarThickness: 44,
             })),
@@ -37,15 +55,15 @@ onMounted(() => {
             plugins: {
                 legend: {
                     display: kumpulan.length > 1,
-                    labels: { color: '#d1d5db', boxWidth: 12, boxHeight: 12 },
+                    labels: { color: '#374151', boxWidth: 12, boxHeight: 12 },
                 },
             },
             scales: {
-                x: { ticks: { color: '#d1d5db' }, grid: { display: false }, border: { display: false } },
+                x: { ticks: { color: '#4b5563' }, grid: { display: false }, border: { display: false } },
                 y: {
                     beginAtZero: true,
-                    ticks: { color: '#9ca3af', precision: 0 },
-                    grid: { color: 'rgba(255,255,255,0.08)' },
+                    ticks: { color: '#6b7280', precision: 0 },
+                    grid: { color: 'rgba(40, 48, 104, 0.08)' },
                     border: { display: false },
                 },
             },

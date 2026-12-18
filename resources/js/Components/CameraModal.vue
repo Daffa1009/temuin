@@ -133,20 +133,20 @@ onBeforeUnmount(() => {
         >
             <div
                 v-if="show"
-                class="fixed inset-0 z-[70] flex items-end justify-center bg-gray-900/60 p-4 sm:items-center"
+                class="fixed inset-0 z-[70] flex items-end justify-center bg-uin-blue-dark/60 p-4 sm:items-center"
                 @click.self="tutup"
             >
                 <div role="dialog" aria-modal="true" aria-label="Ambil foto" class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl">
                     <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-                        <h3 class="text-base font-bold text-gray-800">Ambil foto</h3>
-                        <button type="button" class="rounded-full p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800" aria-label="Tutup" @click="tutup">
+                        <h3 class="text-base font-bold text-uin-blue">Ambil foto</h3>
+                        <button type="button" class="rounded-full p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-uin-blue" aria-label="Tutup" @click="tutup">
                             <Icon name="x" class="h-5 w-5" />
                         </button>
                     </div>
 
                     <div class="p-5">
                         <div v-if="error" class="rounded-2xl bg-gray-100 p-4 text-center">
-                            <p class="text-sm font-semibold text-gray-800">{{ error }}</p>
+                            <p class="text-sm font-semibold text-uin-blue">{{ error }}</p>
                             <button type="button" class="btn btn-dark mt-4" @click="pilihGaleri">
                                 <Icon name="photo" class="h-5 w-5" />
                                 Pilih dari galeri
@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
                         </div>
 
                         <template v-else>
-                            <div class="relative overflow-hidden rounded-2xl bg-gray-900">
+                            <div class="relative overflow-hidden rounded-2xl bg-uin-blue-dark">
                                 <video ref="video" autoplay playsinline muted class="aspect-video w-full object-cover"></video>
                                 <span v-if="!siap" class="absolute inset-0 flex items-center justify-center text-sm font-semibold text-white">Membuka kamera...</span>
                             </div>

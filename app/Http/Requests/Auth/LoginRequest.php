@@ -55,7 +55,7 @@ class LoginRequest extends FormRequest
             Auth::guard('web')->logout();
 
             throw ValidationException::withMessages([
-                'email' => 'Akun Anda dinonaktifkan. Hubungi admin Temu.In.',
+                'email' => 'Akun Anda dinonaktifkan. Hubungi admin TemUIN.',
             ]);
         }
 

@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
+import StatusBadge from '@/Components/StatusBadge.vue';
 
 const props = defineProps({
     arsip: Object,
@@ -42,7 +43,7 @@ const reset = () => {
 
     <AdminLayout>
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
-            <h1 class="text-2xl font-extrabold text-gray-800">Arsip laporan selesai</h1>
+            <h1 class="text-2xl font-extrabold text-uin-blue">Arsip laporan selesai</h1>
             <p class="mt-1 text-sm text-gray-500">Data arsip tetap tersimpan walaupun laporan aslinya sudah dibersihkan setelah 30 hari.</p>
 
             <form class="card mt-5 space-y-3 !p-4" @submit.prevent="cari">
@@ -75,10 +76,13 @@ const reset = () => {
                 <div v-for="a in arsip.data" :key="a.id" class="card !p-4">
                     <div class="flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <p class="truncate font-bold text-gray-800">{{ a.nama ?? 'Laporan' }}</p>
-                            <p class="truncate text-sm text-gray-500">{{ a.jenis }} · {{ a.kategori }} · {{ a.lokasi }}</p>
-                            <p class="truncate text-sm text-gray-600">Penemu: <span class="font-semibold text-gray-800">{{ a.penemu?.name ?? 'Pengguna dihapus' }}</span></p>
-                            <p class="truncate text-sm text-gray-600">Penerima: <span class="font-semibold text-gray-800">{{ a.penerima?.name ?? (a.penerima_id ? 'Pengguna dihapus' : '-') }}</span></p>
+                            <p class="truncate font-bold text-uin-blue">{{ a.nama ?? 'Laporan' }}</p>
+                            <div class="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-gray-500">
+                                <StatusBadge :tipe="a.jenis" />
+                                <span class="truncate">{{ a.kategori }} · {{ a.lokasi }}</span>
+                            </div>
+                            <p class="truncate text-sm text-gray-600">Penemu: <span class="font-semibold text-uin-blue">{{ a.penemu?.name ?? 'Pengguna dihapus' }}</span></p>
+                            <p class="truncate text-sm text-gray-600">Penerima: <span class="font-semibold text-uin-blue">{{ a.penerima?.name ?? (a.penerima_id ? 'Pengguna dihapus' : '-') }}</span></p>
                         </div>
                         <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
                             Selesai {{ a.bulan_selesai }}

@@ -19,7 +19,7 @@ const pesanStatus = {
 
     <AppLayout>
         <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6 md:py-10">
-            <h1 class="text-2xl font-extrabold text-gray-800">Klaim saya</h1>
+            <h1 class="text-2xl font-extrabold text-uin-blue">Klaim saya</h1>
 
             <div class="mt-6 space-y-4">
                 <EmptyState v-if="klaim.length === 0" judul="Belum ada klaim" pesan="Temukan barangmu di beranda, lalu ajukan klaim." ikon="shield">
@@ -34,14 +34,17 @@ const pesanStatus = {
                         </Link>
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between gap-2">
-                                <Link :href="route('items.show', k.item.id)" class="truncate font-bold text-gray-800 hover:underline">{{ k.item.nama }}</Link>
-                                <StatusBadge :tipe="k.status" />
+                                <Link :href="route('items.show', k.item.id)" class="truncate font-bold text-uin-blue hover:underline">{{ k.item.nama }}</Link>
+                                <div class="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                                    <StatusBadge :tipe="k.item.jenis" />
+                                    <StatusBadge :tipe="k.status" />
+                                </div>
                             </div>
                             <p class="text-sm text-gray-500">{{ k.item.lokasi }} · ditemukan oleh {{ k.item.penemu }} · {{ k.waktu }}</p>
                         </div>
                     </div>
 
-                    <p class="mt-3 rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-800">Jawabanmu: "{{ k.jawaban }}"</p>
+                    <p class="mt-3 rounded-xl bg-gray-100 px-3 py-2 text-sm text-uin-blue">Jawabanmu: "{{ k.jawaban }}"</p>
                     <p class="mt-2 text-sm text-gray-600">{{ pesanStatus[k.status] }}</p>
 
                     <template v-if="k.status === 'disetujui'">

@@ -25,7 +25,7 @@ const submit = () => {
 </script>
 
 <template>
-    <GuestLayout judul="Masuk ke Temu.In" subjudul="Masuk untuk melapor dan mengklaim barang.">
+    <GuestLayout judul="Masuk ke TemUIN" subjudul="Masuk untuk melapor dan mengklaim barang.">
         <Head title="Masuk" />
 
         <div v-if="status" class="mb-4 text-sm font-medium text-green-700">{{ status }}</div>
@@ -54,7 +54,7 @@ const submit = () => {
         <template #bawah>
             <p class="mt-6 text-center text-sm text-gray-600">
                 Belum punya akun?
-                <Link :href="route('register')" class="font-bold text-gray-900 underline decoration-lime-400 decoration-2 underline-offset-4">Daftar sekarang</Link>
+                <Link :href="route('register')" class="font-bold text-uin-blue underline decoration-uin-gold decoration-2 underline-offset-4">Daftar sekarang</Link>
             </p>
         </template>
     </GuestLayout>

@@ -52,7 +52,7 @@ const aktif = (alamat) => path.value === alamat || path.value.startsWith(`${alam
                     class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition"
                     :class="
                         aktif(m.alamat)
-                            ? 'bg-lime-400 text-gray-900'
+                            ? 'bg-uin-gold text-uin-blue'
                             : 'text-gray-300 hover:bg-white/5 hover:text-white'
                     "
                     :aria-current="aktif(m.alamat) ? 'page' : undefined"
@@ -61,13 +61,13 @@ const aktif = (alamat) => path.value === alamat || path.value.startsWith(`${alam
                     <Icon
                         :name="m.ikon"
                         class="h-5 w-5"
-                        :class="aktif(m.alamat) ? 'text-gray-900' : 'text-gray-400'"
+                        :class="aktif(m.alamat) ? 'text-uin-blue' : 'text-gray-400'"
                     />
                     <span class="min-w-0 flex-1 truncate">{{ m.nama }}</span>
                     <span
                         v-if="m.badge && masalahBaru > 0"
                         class="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold leading-none"
-                        :class="aktif(m.alamat) ? 'bg-gray-900 text-lime-400' : 'bg-rose-500 text-white'"
+                        :class="aktif(m.alamat) ? 'bg-uin-blue-dark text-uin-gold' : 'bg-rose-500 text-white'"
                     >{{ masalahBaru }}</span>
                 </Link>
             </div>

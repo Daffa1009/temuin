@@ -73,7 +73,7 @@ const hapusMassal = () => {
 
     <AdminLayout>
         <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6 md:py-10">
-            <h1 class="text-2xl font-extrabold text-gray-800">Verifikasi identitas</h1>
+            <h1 class="text-2xl font-extrabold text-uin-blue">Verifikasi identitas</h1>
             <p class="mt-1 text-sm text-gray-500">
                 Arsip identitas pengklaim. Identitas langsung tercatat setelah pengklaim mengirim foto tanpa antrean persetujuan admin.
                 Setiap akses ke berkas oleh admin dicatat di Log Akses.
@@ -116,11 +116,11 @@ const hapusMassal = () => {
                                 v-model="dipilih"
                                 type="checkbox"
                                 :value="v.id"
-                                class="mt-1 h-5 w-5 shrink-0 rounded border-gray-300 text-lime-500 focus:ring-lime-400"
+                                class="mt-1 h-5 w-5 shrink-0 rounded border-gray-300 text-uin-gold-hover focus:ring-uin-gold"
                                 :aria-label="`Pilih identitas ${v.claim?.user?.name ?? ''}`"
                             />
                             <div class="min-w-0">
-                                <p class="truncate font-bold text-gray-800">{{ v.claim?.user?.name }}</p>
+                                <p class="truncate font-bold text-uin-blue">{{ v.claim?.user?.name }}</p>
                                 <p class="truncate text-sm text-gray-500">{{ v.claim?.user?.email }}</p>
                                 <p class="truncate text-sm text-gray-500">
                                     Klaim untuk <span class="font-semibold text-gray-700">{{ v.claim?.item?.nama }}</span>

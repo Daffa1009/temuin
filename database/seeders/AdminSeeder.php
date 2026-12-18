@@ -21,7 +21,7 @@ class AdminSeeder extends Seeder
         User::updateOrCreate(
             ['email' => $email],
             [
-                'name' => env('ADMIN_NAME', 'Admin Temu.In'),
+                'name' => env('ADMIN_NAME', 'Admin TemUIN'),
                 'password' => Hash::make($password),
                 'role' => 'admin',
                 'aktif' => true,

@@ -52,7 +52,7 @@ watch(
         <FlashToast />
 
         <!-- Navbar atas admin: logo, Beranda, dan menu akun -->
-        <header class="no-print sticky top-0 z-30 border-b border-white/10 bg-gray-800">
+        <header class="no-print sticky top-0 z-30 border-b border-white/10 bg-uin-blue">
             <div class="flex h-14 items-center justify-between gap-2 px-2 sm:px-4 md:h-16 md:px-6">
                 <div class="flex min-w-0 items-center gap-1 sm:gap-2">
                     <button
@@ -86,7 +86,7 @@ watch(
                                 class="flex items-center gap-1.5 rounded-xl px-1.5 py-1.5 text-sm font-semibold text-white transition hover:bg-white/10 sm:gap-2 sm:px-2"
                                 aria-label="Menu akun"
                             >
-                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime-400 text-sm font-extrabold text-gray-900">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-uin-gold text-sm font-extrabold text-uin-blue">
                                     {{ user.name.charAt(0).toUpperCase() }}
                                 </span>
                                 <span class="hidden max-w-32 truncate sm:inline">{{ user.name }}</span>
@@ -95,7 +95,7 @@ watch(
                         </template>
                         <template #content>
                             <div class="border-b border-gray-100 px-4 py-2.5">
-                                <p class="truncate text-sm font-bold text-gray-800">{{ user.name }}</p>
+                                <p class="truncate text-sm font-bold text-uin-blue">{{ user.name }}</p>
                                 <p class="truncate text-xs text-gray-500">{{ user.email }}</p>
                             </div>
                             <DropdownLink :href="route('profile.edit')">Profil</DropdownLink>
@@ -108,7 +108,7 @@ watch(
 
         <!-- Sidebar kiri (desktop) -->
         <aside
-            class="no-print fixed bottom-0 left-0 top-16 z-20 hidden w-64 flex-col border-r border-white/10 bg-gray-800 md:flex"
+            class="no-print fixed bottom-0 left-0 top-16 z-20 hidden w-64 flex-col border-r border-white/10 bg-uin-blue md:flex"
             aria-label="Menu admin"
         >
             <div class="min-h-0 flex-1 overflow-y-auto">
@@ -119,7 +119,7 @@ watch(
         <!-- Latar gelap transparan di belakang panel menu (mobile) -->
         <div
             v-if="buka"
-            class="no-print fixed inset-0 z-40 bg-gray-900/60 md:hidden"
+            class="no-print fixed inset-0 z-40 bg-uin-blue-dark/60 md:hidden"
             aria-hidden="true"
             @click="tutup"
         ></div>
@@ -135,7 +135,7 @@ watch(
         >
             <aside
                 v-if="buka"
-                class="no-print fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-gray-800 shadow-2xl md:hidden"
+                class="no-print fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-uin-blue shadow-2xl md:hidden"
                 aria-label="Menu admin"
             >
                 <div class="flex h-14 shrink-0 items-center justify-between border-b border-white/10 px-4">

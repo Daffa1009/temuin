@@ -39,16 +39,16 @@ function kirim() {
 
     <AppLayout>
         <div class="mx-auto max-w-2xl px-4 py-6 sm:px-6 md:py-10">
-            <Link :href="route('items.show', claim.item.id)" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-gray-900">
+            <Link :href="route('items.show', claim.item.id)" class="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-600 hover:text-uin-blue">
                 <Icon name="back" class="h-4 w-4" /> Kembali ke laporan
             </Link>
 
             <div class="flex items-start gap-3">
-                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-lime-400 text-gray-900">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-uin-gold text-uin-blue">
                     <Icon name="shield" class="h-6 w-6" />
                 </span>
                 <div>
-                    <h1 class="text-2xl font-extrabold text-gray-800">Identitas pengklaim</h1>
+                    <h1 class="text-2xl font-extrabold text-uin-blue">Identitas pengklaim</h1>
                     <p class="mt-0.5 text-sm text-gray-500">
                         Klaim Anda untuk <span class="font-semibold text-gray-700">{{ claim.item.nama }}</span> sudah disetujui penemu.
                     </p>
@@ -60,7 +60,7 @@ function kirim() {
                 <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                     <Icon name="check" class="h-7 w-7" />
                 </span>
-                <h2 class="mt-4 text-lg font-bold text-gray-800">Identitas tercatat</h2>
+                <h2 class="mt-4 text-lg font-bold text-uin-blue">Identitas tercatat</h2>
                 <p class="mt-1 text-sm text-gray-600">
                     Foto kartu dan selfie Anda sudah tercatat. Tombol WhatsApp ke penemu sekarang aktif di halaman laporan.
                 </p>
@@ -91,14 +91,14 @@ function kirim() {
                                 v-for="k in [{ n: 'ktp', t: 'KTP' }, { n: 'ktm', t: 'KTM' }]"
                                 :key="k.n"
                                 class="flex cursor-pointer items-center gap-2 rounded-xl border-2 px-4 py-3 text-sm font-bold transition"
-                                :class="form.jenis_kartu === k.n ? 'border-gray-800 bg-gray-800 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'"
+                                :class="form.jenis_kartu === k.n ? 'border-uin-blue bg-uin-blue text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-gray-400'"
                             >
                                 <input
                                     v-model="form.jenis_kartu"
                                     type="radio"
                                     name="jenis_kartu"
                                     :value="k.n"
-                                    class="h-4 w-4 border-gray-300 text-lime-500 focus:ring-lime-400"
+                                    class="h-4 w-4 border-gray-300 text-uin-gold-hover focus:ring-uin-gold"
                                 />
                                 {{ k.t }}
                             </label>
@@ -136,7 +136,7 @@ function kirim() {
                         <Checkbox v-model:checked="form.setuju" class="mt-0.5" />
                         <span class="text-sm text-gray-700">
                             Saya setuju data identitas saya (foto kartu dan selfie) dipakai untuk keperluan klaim ini
-                            dan hanya dapat dibuka oleh admin Temu.In.
+                            dan hanya dapat dibuka oleh admin TemUIN.
                         </span>
                     </label>
                     <InputError class="mt-1" :message="form.errors.setuju" />
