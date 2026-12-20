@@ -92,16 +92,6 @@ const pilihanJenis = [
     { nilai: 'hilang', nama: 'Hilang' },
     { nilai: 'temuan', nama: 'Temuan' },
 ];
-
-// Chip Temuan selalu memakai biru label #2F6FD0 agar beda dari biru UIN tab aktif
-const kelasJenis = (nilai) => {
-    if (nilai === 'temuan') {
-        return filter.jenis === 'temuan'
-            ? 'border-uin-temuan bg-uin-temuan text-white ring-2 ring-uin-temuan/40 ring-offset-2'
-            : 'border-uin-temuan bg-uin-temuan text-white hover:border-uin-temuan';
-    }
-    return { 'chip-aktif': filter.jenis === nilai };
-};
 </script>
 
 <template>
@@ -183,7 +173,7 @@ const kelasJenis = (nilai) => {
                         :key="p.nilai"
                         type="button"
                         class="chip"
-                        :class="kelasJenis(p.nilai)"
+                        :class="{ 'chip-aktif': filter.jenis === p.nilai }"
                         @click="filter.jenis = p.nilai"
                     >
                         {{ p.nama }}

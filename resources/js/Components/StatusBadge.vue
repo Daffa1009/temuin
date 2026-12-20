@@ -10,7 +10,7 @@ const props = defineProps({
 
 const gaya = {
     hilang: ['Hilang', 'bg-rose-600 text-white'],
-    temuan: ['Temuan', 'bg-uin-temuan text-white'],
+    temuan: ['Temuan', 'bg-uin-blue text-white ring-1 ring-white/75 shadow-sm'],
     diproses: ['Sedang diproses', 'bg-amber-400 text-uin-blue'],
     selesai: ['Sudah kembali', 'bg-emerald-600 text-white'],
     menunggu: ['Menunggu', 'bg-amber-100 text-amber-800'],

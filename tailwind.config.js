@@ -21,7 +21,6 @@ export default {
                 'uin-gold-ink': 'rgb(var(--uin-gold-ink) / <alpha-value>)',
                 'uin-gold-soft': 'rgb(var(--uin-gold-soft) / <alpha-value>)',
                 'uin-green': 'rgb(var(--uin-green) / <alpha-value>)',
-                'uin-temuan': 'rgb(var(--uin-temuan) / <alpha-value>)',
             },
             fontFamily: {
                 sans: ['Plus Jakarta Sans', ...defaultTheme.fontFamily.sans],

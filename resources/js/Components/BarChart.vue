@@ -15,10 +15,10 @@ const props = defineProps({
 const kanvas = ref(null);
 let grafik = null;
 
-// Warna default biru UIN; data bisa memakai nama token (mis. 'uin-gold') atau warna CSS langsung
+// Warna default emas untuk seri lain; seri 'temuan' memakai biru UIN
 const kumpulan = props.datasets.length
     ? props.datasets
-    : [{ label: 'Laporan', data: props.data, color: 'uin-blue' }];
+    : [{ label: 'Laporan', data: props.data, color: 'uin-gold' }];
 
 const cadangan = {
     'uin-blue': '#283068',
@@ -26,13 +26,16 @@ const cadangan = {
     'uin-gold': '#D0A828',
     'uin-gold-hover': '#B8921F',
     'uin-green': '#2E9D4F',
-    'uin-temuan': '#2F6FD0',
 };
 
-const warna = (nilai) => {
-    let teks = nilai ? String(nilai) : 'uin-blue';
-    if (teks === 'temuan') teks = 'uin-temuan';
-    if (teks.startsWith('uin-')) return warnaToken(teks, cadangan[teks] ?? cadangan['uin-blue']);
+const warna = (nilai, label = '') => {
+    let teks = nilai
+        ? String(nilai)
+        : String(label).toLowerCase().includes('temuan')
+          ? 'uin-blue'
+          : 'uin-gold';
+    if (teks.toLowerCase() === 'temuan') teks = 'uin-blue';
+    if (teks.startsWith('uin-')) return warnaToken(teks, cadangan[teks] ?? cadangan['uin-gold']);
     return teks;
 };
 
@@ -44,7 +47,7 @@ onMounted(() => {
             datasets: kumpulan.map((d) => ({
                 label: d.label,
                 data: d.data,
-                backgroundColor: warna(d.color),
+                backgroundColor: warna(d.color, d.label),
                 borderRadius: 8,
                 maxBarThickness: 44,
             })),
