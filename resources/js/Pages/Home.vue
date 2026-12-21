@@ -103,10 +103,10 @@ const pilihanJenis = [
             <div class="mx-auto max-w-6xl px-4 sm:px-6">
                 <div class="max-w-3xl">
                     <h1 class="text-3xl font-extrabold leading-tight text-white sm:text-4xl md:text-5xl">
-                        Barang hilang? <span class="text-uin-gold">TemUIN aja</span>
+                        Barang hilang? <span class="text-white">Tem<span class="text-uin-gold">UIN</span></span><span class="text-white"> aja</span>
                     </h1>
                     <p class="mt-3 text-base text-gray-300 md:text-lg">
-                        Cari barangmu yang hilang, atau laporkan barang yang kamu temukan di kampus UIN MY.
+                        Cari barangmu yang hilang, atau laporkan barang yang kamu temukan di lingkungan UIN Mahmud Yunus Batusangkar.
                     </p>
                 </div>
 

@@ -5,6 +5,10 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#283068">
 
+        <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/favicon-uin-64.png') }}">
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/favicon-uin-192.png') }}">
+        <link rel="apple-touch-icon" sizes="192x192" href="{{ asset('images/favicon-uin-192.png') }}">
+
         <title inertia>{{ config('app.name', 'TemUIN') }}</title>
 
         <!-- Fonts -->

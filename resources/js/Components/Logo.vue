@@ -1,15 +1,23 @@
 <script setup>
-import Icon from '@/Components/Icon.vue';
-
 // terang=true : tulisan putih (di atas biru UIN); false : tulisan biru UIN (di atas putih)
-defineProps({ terang: { type: Boolean, default: true } });
+// besar=true dipakai di panel merek halaman login/registrasi.
+defineProps({
+    terang: { type: Boolean, default: true },
+    besar: { type: Boolean, default: false },
+});
 </script>
 
 <template>
-    <span class="inline-flex items-center gap-2 text-lg font-extrabold tracking-tight">
-        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-uin-gold text-uin-blue">
-            <Icon name="search" class="h-4 w-4" />
+    <span class="inline-flex items-center gap-2 font-extrabold tracking-tight">
+        <img
+            src="/images/logo-uin-badge.png"
+            alt=""
+            aria-hidden="true"
+            class="shrink-0 object-contain"
+            :class="besar ? 'h-14 w-auto lg:h-16' : 'h-8 w-auto sm:h-9'"
+        />
+        <span :class="[terang ? 'text-white' : 'text-uin-blue', besar ? 'text-xl lg:text-2xl' : 'text-lg']">
+            Tem<span class="text-uin-gold">UIN</span>
         </span>
-        <span :class="terang ? 'text-white' : 'text-uin-blue'">Tem<span :class="terang ? 'text-uin-gold' : 'text-uin-gold-ink'">UIN</span></span>
     </span>
 </template>

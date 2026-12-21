@@ -118,7 +118,7 @@ const menu = [
         </main>
 
         <footer class="hidden border-t border-gray-200 py-6 text-center text-xs text-gray-500 md:block">
-            TemUIN · Pencarian dan pelaporan barang hilang dan temuan di lingkungan kampus
+            <span class="text-uin-blue">Tem<span class="text-uin-gold">UIN</span></span> · UIN Mahmud Yunus Batusangkar
         </footer>
 
         <!-- Navigasi bawah (mobile) -->

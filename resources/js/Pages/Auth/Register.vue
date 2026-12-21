@@ -29,6 +29,7 @@ const submit = () => {
             <div>
                 <InputLabel for="name" value="Nama" />
                 <TextInput id="name" type="text" v-model="form.name" required autofocus autocomplete="name" />
+                <p class="mt-1 text-xs text-gray-500">Gunakan nama sesuai KTM agar mudah dikenali saat serah terima.</p>
                 <InputError class="mt-2" :message="form.errors.name" />
             </div>
 
