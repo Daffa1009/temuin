@@ -5,6 +5,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import ConfirmModal from '@/Components/ConfirmModal.vue';
 import Icon from '@/Components/Icon.vue';
 import InputError from '@/Components/InputError.vue';
+import LaporkanMasalahModal from '@/Components/LaporkanMasalahModal.vue';
 import SelesaiFlow from '@/Components/SelesaiFlow.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import { tanggalIndo } from '@/helpers';
@@ -24,6 +25,7 @@ const props = defineProps({
     masalah_saya: String,
     masalah_status: String,
     masalah_catatan: String,
+    wa_penemu_url: String,
 });
 
 const formKlaim = useForm({ jawaban: '' });
@@ -59,22 +61,16 @@ const bukaSelesai = () => {
     selesaiTerbuka.value = true;
 };
 
-// ----- Laporkan masalah pada laporan selesai -----
+// ----- Laporkan masalah pada laporan selesai (semua pengguna login, maks. 30 hari) -----
 const masalahTerbuka = ref(false);
-const formMasalah = useForm({ pesan: '' });
 const bukaMasalah = () => {
-    formMasalah.clearErrors();
-    formMasalah.pesan = '';
     masalahTerbuka.value = true;
 };
-const kirimMasalah = () => {
-    formMasalah.post(route('items.masalah', props.item.id), {
-        preserveScroll: true,
-        onSuccess: () => {
-            masalahTerbuka.value = false;
-            formMasalah.reset();
-        },
-    });
+const labelStatusMasalah = {
+    baru: 'Baru',
+    diproses: 'Diproses',
+    selesai: 'Selesai',
+    tidak_valid: 'Tidak valid',
 };
 
 const tanyaHapus = () =>
@@ -198,6 +194,43 @@ const cta = computed(() => {
 
                         <!-- ===== Aksi ===== -->
                         <div id="aksi" class="card scroll-mt-24 space-y-4">
+                            <!-- Laporan selesai: bisa dilaporkan masalah oleh semua pengguna login (30 hari) -->
+                            <template v-if="$page.props.auth.user && item.status === 'selesai'">
+                                <div class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
+                                    <p class="font-bold">Laporan sudah selesai</p>
+                                    <p class="mt-1 text-xs text-emerald-800">
+                                        Barang sudah dikembalikan. Data laporan akan dibersihkan otomatis setelah 30 hari, sedangkan arsip statistik tetap disimpan.
+                                    </p>
+
+                                    <div v-if="foto_bukti_url" class="mt-3 rounded-xl bg-white p-2">
+                                        <p class="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Foto bukti serah terima</p>
+                                        <a :href="foto_bukti_url" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg bg-gray-100">
+                                            <img :src="foto_bukti_url" alt="Foto bukti serah terima" class="aspect-[4/3] w-full object-contain" />
+                                        </a>
+                                    </div>
+
+                                    <div v-if="sudah_lapor_masalah" class="mt-3 rounded-lg bg-white/70 p-2 text-xs text-emerald-900">
+                                        <p class="font-semibold">Laporan masalah Anda: "{{ masalah_saya }}"</p>
+                                        <p class="mt-1">
+                                            Status:
+                                            <span class="font-semibold">{{ labelStatusMasalah[masalah_status] ?? masalah_status }}</span>
+                                        </p>
+                                        <p v-if="masalah_catatan" class="mt-1">Catatan admin: {{ masalah_catatan }}</p>
+                                    </div>
+                                    <button v-else-if="bisa_lapor_masalah" type="button" class="btn btn-light mt-3 w-full" @click="bukaMasalah">
+                                        <Icon name="shield" class="h-4 w-4" /> Laporkan masalah
+                                    </button>
+                                    <p v-else-if="!is_owner" class="mt-2 text-xs text-emerald-800">
+                                        Batas waktu 30 hari untuk melaporkan masalah sudah lewat.
+                                    </p>
+
+                                    <!-- Tombol WhatsApp penemu hanya muncul untuk pelapor yang sudah dihubungkan admin -->
+                                    <a v-if="wa_penemu_url" :href="wa_penemu_url" target="_blank" rel="noopener" class="btn btn-dark mt-3 w-full">
+                                        <Icon name="whatsapp" class="h-5 w-5 text-green-400" /> Hubungi penemu via WhatsApp
+                                    </a>
+                                </div>
+                            </template>
+
                             <!-- Pemilik laporan -->
                             <template v-if="is_owner">
                                 <p class="text-sm font-bold text-uin-blue">Ini laporan Anda</p>
@@ -211,31 +244,6 @@ const cta = computed(() => {
                                     <button type="button" class="btn btn-light text-rose-600" @click="tanyaHapus">
                                         <Icon name="trash" class="h-4 w-4" /> Hapus
                                     </button>
-                                </div>
-
-                                <!-- Laporan selesai: laporkan masalah dalam 30 hari -->
-                                <div v-if="item.status === 'selesai'" class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-                                    <p class="font-bold">Barang sudah kembali</p>
-                                    <p class="mt-1 text-xs text-emerald-800">Laporan ditutup. Data laporan akan dibersihkan otomatis setelah 30 hari, sedangkan arsip statistik tetap disimpan.</p>
-
-                                    <div v-if="foto_bukti_url" class="mt-3 rounded-xl bg-white p-2">
-                                        <p class="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">Foto bukti serah terima</p>
-                                        <a :href="foto_bukti_url" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg bg-gray-100">
-                                            <img :src="foto_bukti_url" alt="Foto bukti serah terima" class="aspect-[4/3] w-full object-contain" />
-                                        </a>
-                                    </div>
-
-                                    <template v-if="bisa_lapor_masalah">
-                                        <button v-if="!sudah_lapor_masalah" type="button" class="btn btn-light mt-3 w-full" @click="bukaMasalah">
-                                            <Icon name="shield" class="h-4 w-4" /> Laporkan masalah
-                                        </button>
-                                        <div v-else class="mt-3 rounded-lg bg-white/70 p-2 text-xs text-emerald-900">
-                                            <p>Masalah sudah dilaporkan ke admin: "{{ masalah_saya }}"</p>
-                                            <p v-if="masalah_status === 'tidak_valid'" class="mt-1 font-semibold text-rose-700">
-                                                Status: Tidak valid<span v-if="masalah_catatan"> · Alasan: {{ masalah_catatan }}</span>
-                                            </p>
-                                        </div>
-                                    </template>
                                 </div>
 
                                 <div v-if="item.jenis === 'temuan'" class="space-y-3 border-t border-gray-100 pt-4">
@@ -318,12 +326,9 @@ const cta = computed(() => {
 
                             <!-- Barang temuan, pengunjung login -->
                             <template v-else>
-                                <!-- Laporan sudah selesai: tidak ada tombol klaim -->
+                                <!-- Laporan sudah selesai: tidak ada tombol klaim (info & lapor masalah di atas) -->
                                 <template v-if="item.status === 'selesai'">
-                                    <div class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
-                                        <p class="font-bold">Sudah kembali</p>
-                                        <p class="mt-1 text-xs text-emerald-800">Laporan ini sudah selesai dan barang sudah dikembalikan ke pemiliknya.</p>
-                                    </div>
+                                    <p class="text-sm text-gray-600">Laporan ini sudah selesai dan barang sudah dikembalikan ke pemiliknya.</p>
                                 </template>
 
                                 <template v-else-if="klaim_saya">
@@ -408,20 +413,6 @@ const cta = computed(() => {
         <SelesaiFlow :show="selesaiTerbuka" :item="item" :penerima="penerima_pilihan" @close="selesaiTerbuka = false" />
 
         <!-- Laporkan masalah -->
-        <ConfirmModal
-            :show="masalahTerbuka"
-            judul="Laporkan masalah"
-            pesan="Ceritakan masalah pada laporan yang sudah selesai ini. Admin akan meninjaunya dan bisa membuka data identitas penerima."
-            tombol="Kirim laporan"
-            :memproses="formMasalah.processing"
-            :nonaktif="!formMasalah.pesan.trim()"
-            @ya="kirimMasalah"
-            @batal="masalahTerbuka = false"
-        >
-            <div class="mt-3">
-                <textarea v-model="formMasalah.pesan" rows="4" maxlength="500" class="input" placeholder="Contoh: barang yang diserahkan bukan milik saya..."></textarea>
-                <InputError class="mt-1" :message="formMasalah.errors.pesan" />
-            </div>
-        </ConfirmModal>
+        <LaporkanMasalahModal :show="masalahTerbuka" :item-id="item.id" @close="masalahTerbuka = false" />
     </AppLayout>
 </template>

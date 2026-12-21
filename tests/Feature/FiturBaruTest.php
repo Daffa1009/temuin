@@ -307,15 +307,24 @@ class FiturBaruTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('items.data.0.id', $item->id));
 
         // Laporkan masalah; admin membuka detail (tercatat di log), ubah status + catatan
-        $this->actingAs($penemu)->post(route('items.masalah', $item), ['pesan' => 'Barang salah serah'])
-            ->assertRedirect();
+        $this->actingAs($penemu)->post(route('items.masalah', $item), [
+            'uraian' => 'Barang yang diserahkan ternyata salah serah kepada orang lain.',
+            'bukti' => [UploadedFile::fake()->image('bukti-masalah.jpg')],
+            'setuju' => true,
+        ])->assertRedirect();
         $masalah = LaporanMasalah::firstOrFail();
+        $this->assertNotEmpty($masalah->buktiPaths());
+        $pathBuktiMasalah = $masalah->buktiPaths()[0];
+        Storage::disk('local')->assertExists($pathBuktiMasalah);
 
+        $this->assertSame('penemu', $masalah->peran_pelapor);
+        $this->assertFalse($masalah->hubungkan);
         $this->actingAs($penerima)->get(route('admin.masalah.show', $masalah))->assertForbidden();
+        $this->actingAs($penerima)->get(route('admin.masalah.bukti', [$masalah, 0]))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.masalah.show', $masalah))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->where('masalah.pesan', 'Barang salah serah')
+                ->where('masalah.pesan', 'Barang yang diserahkan ternyata salah serah kepada orang lain.')
                 ->where('verifikasi.id', $verifikasi->id)
                 ->where('foto_bukti_url', route('items.foto-bukti', $item->id)));
         $this->assertDatabaseHas('log_akses', [
@@ -350,6 +359,8 @@ class FiturBaruTest extends TestCase
         Storage::disk('local')->assertMissing('verifikasi/kartu.jpg');
         Storage::disk('local')->assertMissing('verifikasi/selfie.jpg');
         Storage::disk('local')->assertMissing($pathBukti);
+        Storage::disk('local')->assertMissing($pathBuktiMasalah);
+        $this->assertNull($masalah->fresh()->bukti);
         $this->assertDatabaseHas('arsip', ['id' => $arsip->id, 'penerima_id' => $penerima->id]);
     }
 

@@ -129,6 +129,10 @@ class PenggunaController extends Controller
             }
         }
 
+        // Simpan nama pada arsip lama sebelum relasi pengguna ikut dikosongkan
+        Arsip::where('penemu_id', $user->id)->whereNull('penemu_nama')->update(['penemu_nama' => $nama]);
+        Arsip::where('penerima_id', $user->id)->whereNull('penerima_nama')->update(['penerima_nama' => $nama]);
+
         $user->delete();
 
         LogAkses::catat(

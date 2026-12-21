@@ -88,6 +88,12 @@ Route::middleware(['auth', 'admin'])
             ->name('verifikasi.berkas');
 
         Route::get('/masalah', [AdminMasalahController::class, 'index'])->name('masalah');
+        Route::get('/masalah/{masalah}/bukti/{index}', [AdminMasalahController::class, 'bukti'])
+            ->whereNumber('masalah')
+            ->whereNumber('index')
+            ->name('masalah.bukti');
+        Route::patch('/masalah/{masalah}/hubungkan', [AdminMasalahController::class, 'hubungkan'])->whereNumber('masalah')->name('masalah.hubungkan');
+        Route::patch('/masalah/{masalah}/cabut', [AdminMasalahController::class, 'cabut'])->whereNumber('masalah')->name('masalah.cabut');
         Route::get('/masalah/{masalah}', [AdminMasalahController::class, 'show'])->whereNumber('masalah')->name('masalah.show');
         Route::patch('/masalah/{masalah}', [AdminMasalahController::class, 'update'])->whereNumber('masalah')->name('masalah.update');
         Route::delete('/masalah/{masalah}', [AdminMasalahController::class, 'destroy'])->whereNumber('masalah')->name('masalah.destroy');

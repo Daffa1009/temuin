@@ -125,6 +125,44 @@ const hapus = () => {
                         <p class="truncate text-sm text-gray-500">{{ item.kategori }} · {{ item.lokasi }} · oleh {{ item.user?.name }}</p>
                         <p class="text-xs text-gray-400">Dibuat {{ waktuIndo(item.created_at) }}</p>
 
+                        <!-- Laporan selesai: foto bukti serah terima + penerima + tautan verifikasi identitas -->
+                        <div v-if="item.status === 'selesai'" class="mt-3 rounded-xl bg-emerald-50 p-3">
+                            <div class="flex flex-wrap items-start gap-3">
+                                <a
+                                    v-if="item.foto_bukti_url"
+                                    :href="item.foto_bukti_url"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="block h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-white ring-1 ring-emerald-200"
+                                    title="Buka foto bukti serah terima"
+                                >
+                                    <img :src="item.foto_bukti_url" alt="Foto bukti serah terima" loading="lazy" class="h-full w-full object-cover" />
+                                </a>
+                                <div class="min-w-0 flex-1 text-sm">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Serah terima</p>
+                                    <p class="mt-0.5 text-xs text-gray-500">
+                                        {{ item.foto_bukti_url ? 'Foto bukti serah terima (klik untuk membuka; akses admin dicatat).' : 'Belum ada foto bukti serah terima.' }}
+                                    </p>
+                                    <p class="mt-1 text-gray-600">
+                                        Penerima:
+                                        <template v-if="item.arsip?.penerima_nama">
+                                            <Link
+                                                v-if="item.arsip.cek_identitas_url"
+                                                :href="item.arsip.cek_identitas_url"
+                                                class="font-semibold text-uin-blue underline decoration-uin-blue/30 underline-offset-2 hover:decoration-uin-blue"
+                                            >{{ item.arsip.penerima_nama }}</Link>
+                                            <span v-else class="font-semibold text-uin-blue">{{ item.arsip.penerima_nama }}</span>
+                                        </template>
+                                        <span v-else-if="item.arsip?.penerima_id" class="font-semibold text-gray-500">Pengguna dihapus</span>
+                                        <span v-else class="text-gray-500">-</span>
+                                    </p>
+                                    <Link v-if="item.arsip?.cek_identitas_url" :href="item.arsip.cek_identitas_url" class="btn btn-light mt-2 !px-3 !py-1.5">
+                                        <Icon name="shield" class="h-4 w-4" /> Cek identitas
+                                    </Link>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="mt-3 flex flex-wrap gap-2">
                             <Link :href="route('items.show', item.id)" class="btn btn-light !px-3 !py-1.5">Lihat</Link>
                             <button type="button" class="btn btn-light !px-3 !py-1.5 text-rose-600" @click="hapusTarget = item">

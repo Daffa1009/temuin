@@ -30,7 +30,7 @@ class LaporanController extends Controller
             'bulan_sampai' => $sampai,
         ];
 
-        $query = Item::with('user:id,name')
+        $query = Item::with(['user:id,name', 'arsip.penerima:id,name'])
             ->when($filter['q'], function (Builder $query, $kata) {
                 $query->where(function ($w) use ($kata) {
                     $w->where('nama', 'like', "%{$kata}%")
@@ -54,6 +54,35 @@ class LaporanController extends Controller
         [$query, $filter] = $this->query($request);
 
         $items = $query->latest('id')->paginate(20)->withQueryString();
+
+        $items->through(function (Item $item) {
+            $arsip = $item->arsip;
+            $claimId = $arsip?->penerimaClaimIdEfektif();
+            $penerimaNama = $arsip?->penerima_nama ?: $arsip?->penerima?->name;
+            if (! $penerimaNama && $arsip?->penerima_id) {
+                $penerimaNama = 'Pengguna dihapus';
+            }
+            $cekIdentitasUrl = $claimId
+                ? route('admin.verifikasi', ['claim_id' => $claimId])
+                : null;
+
+            return array_merge($item->toArray(), [
+                'foto_bukti_url' => $item->foto_bukti
+                    ? route('items.foto-bukti', $item->id)
+                    : null,
+                'penerima_nama' => $penerimaNama,
+                'penerima_claim_id' => $claimId,
+                'cek_identitas_url' => $cekIdentitasUrl,
+                'arsip' => $arsip ? [
+                    'id' => $arsip->id,
+                    'nama_barang' => $arsip->nama_barang ?: $arsip->nama,
+                    'penerima_id' => $arsip->penerima_id,
+                    'penerima_nama' => $penerimaNama,
+                    'penerima_claim_id' => $claimId,
+                    'cek_identitas_url' => $cekIdentitasUrl,
+                ] : null,
+            ]);
+        });
 
         return Inertia::render('Admin/Laporan', [
             'items' => $items,

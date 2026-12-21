@@ -24,6 +24,13 @@ const labelStatus = {
     tidak_valid: 'Tidak valid',
 };
 
+const labelPeran = {
+    penemu: 'Penemu',
+    penerima: 'Penerima',
+    pengklaim: 'Pengklaim',
+    pihak_lain: 'Pihak lain',
+};
+
 const cari = () => {
     router.get(
         route('admin.masalah'),
@@ -61,7 +68,7 @@ const hapus = () => {
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h1 class="text-2xl font-extrabold text-uin-blue">Laporan masalah</h1>
-                    <p class="mt-1 text-sm text-gray-500">Kotak masuk laporan masalah dari penemu. Buka detail untuk melihat identitas penerima dan foto bukti.</p>
+                    <p class="mt-1 text-sm text-gray-500">Kotak masuk laporan masalah dari pengguna. Buka detail untuk melihat uraian, foto bukti, dan ringkasan laporan asal.</p>
                 </div>
                 <span v-if="jumlah_baru > 0" class="rounded-full bg-rose-100 px-3 py-1 text-sm font-bold text-rose-700">{{ jumlah_baru }} baru</span>
             </div>
@@ -95,7 +102,13 @@ const hapus = () => {
                             <p class="truncate font-bold text-uin-blue">{{ m.arsip?.nama ?? 'Laporan' }}</p>
                             <p class="text-xs text-gray-400">Dilaporkan {{ m.user?.name ?? 'pengguna' }} · {{ waktuIndo(m.created_at) }}</p>
                         </div>
-                        <StatusBadge :tipe="m.status" :label="labelStatus[m.status] ?? m.status" />
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span v-if="m.hubungkan" class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold leading-none text-emerald-800">Terhubung</span>
+                            <span class="rounded-full bg-uin-blue/10 px-2.5 py-1 text-xs font-bold leading-none text-uin-blue">
+                                {{ labelPeran[m.peran_pelapor] ?? 'Pihak lain' }}
+                            </span>
+                            <StatusBadge :tipe="m.status" :label="labelStatus[m.status] ?? m.status" />
+                        </div>
                     </div>
                     <p class="mt-2 line-clamp-2 rounded-xl bg-gray-100 px-3 py-2 text-sm text-uin-blue">{{ m.pesan }}</p>
                     <p v-if="m.catatan" class="mt-2 text-xs text-gray-500">Catatan admin: {{ m.catatan }}</p>

@@ -19,12 +19,15 @@ class VerifikasiController extends Controller
         $status = $request->query('status');
         $status = in_array($status, ['tercatat', 'mencurigakan'], true) ? $status : null;
         $q = trim((string) $request->query('q', ''));
+        $claimId = $request->query('claim_id', $request->query('claim', $request->query('klaim')));
+        $claimId = is_numeric($claimId) && (int) $claimId > 0 ? (int) $claimId : null;
 
         $daftar = VerifikasiIdentitas::with([
             'claim:id,item_id,user_id,status',
             'claim.user:id,name,email',
             'claim.item:id,nama,jenis,status',
         ])
+            ->when($claimId, fn ($query, $nilai) => $query->where('claim_id', $nilai))
             ->when($status, fn ($query, $nilai) => $query->where('status', $nilai))
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($w) use ($q) {
@@ -41,6 +44,7 @@ class VerifikasiController extends Controller
             'filter' => [
                 'status' => $status,
                 'q' => $q !== '' ? mb_substr($q, 0, 60) : null,
+                'claim_id' => $claimId,
             ],
             'jumlah_mencurigakan' => VerifikasiIdentitas::where('status', 'mencurigakan')->count(),
             'jumlah_tercatat' => VerifikasiIdentitas::where('status', 'tercatat')->count(),

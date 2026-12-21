@@ -79,6 +79,6 @@ class User extends Authenticatable
      */
     public function linkWa(string $pesan): string
     {
-        return 'https://wa.me/'.$this->no_whatsapp.'?text='.rawurlencode($pesan);
+        return 'https://wa.me/'.static::normalisasiWa($this->no_whatsapp).'?text='.rawurlencode($pesan);
     }
 }

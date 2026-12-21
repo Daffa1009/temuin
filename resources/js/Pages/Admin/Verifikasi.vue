@@ -23,6 +23,7 @@ const cari = () => {
         {
             q: q.value || undefined,
             status: props.filter.status || undefined,
+            claim_id: props.filter.claim_id || undefined,
         },
         { preserveState: true, replace: true },
     );
@@ -38,6 +39,7 @@ const tautan = (status) =>
     route('admin.verifikasi', {
         status: status || undefined,
         q: props.filter.q || undefined,
+        claim_id: props.filter.claim_id || undefined,
     });
 
 const dipilih = ref([]);
@@ -90,6 +92,18 @@ const hapusMassal = () => {
                     {{ t.nama }}
                     <span v-if="t.nilai === 'mencurigakan' && jumlah_mencurigakan > 0" class="rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">{{ jumlah_mencurigakan }}</span>
                     <span v-else-if="t.nilai === 'tercatat' && jumlah_tercatat > 0" class="rounded-full bg-sky-100 px-1.5 text-xs font-bold text-sky-800">{{ jumlah_tercatat }}</span>
+                </Link>
+            </div>
+
+            <div v-if="filter.claim_id" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-uin-gold-soft p-3 text-sm text-gray-700">
+                <p>
+                    Menampilkan identitas untuk <span class="font-bold text-uin-blue">klaim #{{ filter.claim_id }}</span>.
+                </p>
+                <Link
+                    :href="route('admin.verifikasi', { status: filter.status || undefined, q: filter.q || undefined })"
+                    class="btn btn-light !px-3 !py-1.5"
+                >
+                    Hapus filter klaim
                 </Link>
             </div>
 

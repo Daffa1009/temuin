@@ -5,6 +5,7 @@ import AdminLayout from '@/Layouts/AdminLayout.vue';
 import EmptyState from '@/Components/EmptyState.vue';
 import Icon from '@/Components/Icon.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
+import { tanggalIndo } from '@/helpers';
 
 const props = defineProps({
     arsip: Object,
@@ -44,11 +45,13 @@ const reset = () => {
     <AdminLayout>
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
             <h1 class="text-2xl font-extrabold text-uin-blue">Arsip laporan selesai</h1>
-            <p class="mt-1 text-sm text-gray-500">Data arsip tetap tersimpan walaupun laporan aslinya sudah dibersihkan setelah 30 hari.</p>
+            <p class="mt-1 text-sm text-gray-500">
+                Salinan teks laporan selesai tetap tersimpan walaupun laporan aslinya sudah dibersihkan setelah 30 hari. Tanpa foto.
+            </p>
 
             <form class="card mt-5 space-y-3 !p-4" @submit.prevent="cari">
                 <div class="flex flex-col gap-2 sm:flex-row">
-                    <input v-model="q" type="search" maxlength="60" class="input" placeholder="Cari barang, kategori, lokasi, penemu, atau penerima..." aria-label="Cari arsip" />
+                    <input v-model="q" type="search" maxlength="60" class="input" placeholder="Cari barang, deskripsi, kategori, lokasi, penemu, atau penerima..." aria-label="Cari arsip" />
                     <button type="submit" class="btn btn-dark shrink-0">Terapkan</button>
                 </div>
                 <div class="grid gap-2 sm:grid-cols-2">
@@ -67,25 +70,59 @@ const reset = () => {
                     </a>
                     <button type="button" class="btn btn-light" @click="reset">Reset filter</button>
                 </div>
-                <p class="text-xs text-gray-400">CSV memakai pemisah titik koma dan UTF-8 BOM.</p>
+                <p class="text-xs text-gray-400">CSV memakai pemisah titik koma dan UTF-8 BOM, tanpa data foto atau berkas identitas.</p>
             </form>
 
             <div class="mt-6 space-y-3">
                 <EmptyState v-if="arsip.data.length === 0" judul="Belum ada arsip" pesan="Arsip laporan selesai yang cocok akan muncul di sini." ikon="inbox" />
 
                 <div v-for="a in arsip.data" :key="a.id" class="card !p-4">
-                    <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <p class="truncate font-bold text-uin-blue">{{ a.nama ?? 'Laporan' }}</p>
-                            <div class="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-gray-500">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-base font-bold text-uin-blue">{{ a.nama_barang ?? a.nama ?? 'Laporan' }}</p>
+                            <p v-if="a.deskripsi_singkat" class="mt-1 whitespace-pre-line text-sm text-gray-600">{{ a.deskripsi_singkat }}</p>
+                            <div class="mt-2 flex flex-wrap items-center gap-1.5 text-sm text-gray-500">
                                 <StatusBadge :tipe="a.jenis" />
                                 <span class="truncate">{{ a.kategori }} · {{ a.lokasi }}</span>
                             </div>
-                            <p class="truncate text-sm text-gray-600">Penemu: <span class="font-semibold text-uin-blue">{{ a.penemu?.name ?? 'Pengguna dihapus' }}</span></p>
-                            <p class="truncate text-sm text-gray-600">Penerima: <span class="font-semibold text-uin-blue">{{ a.penerima?.name ?? (a.penerima_id ? 'Pengguna dihapus' : '-') }}</span></p>
+                            <p class="mt-2 text-sm text-gray-600">
+                                Penemu: <span class="font-semibold text-uin-blue">{{ a.penemu_nama ?? '-' }}</span>
+                            </p>
+                            <p class="text-sm text-gray-600">
+                                Penerima:
+                                <span v-if="a.penerima_nama" class="font-semibold text-uin-blue">{{ a.penerima_nama }}</span>
+                                <span v-else-if="a.penerima_id" class="font-semibold text-gray-500">Pengguna dihapus</span>
+                                <span v-else class="text-gray-500">-</span>
+                            </p>
                         </div>
                         <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                            Selesai {{ a.bulan_selesai }}
+                            Selesai {{ a.tanggal_selesai ? tanggalIndo(a.tanggal_selesai) : a.bulan_selesai }}
+                        </span>
+                    </div>
+
+                    <!-- Daftar pengklaim (salinan teks) -->
+                    <div class="mt-3 border-t border-gray-100 pt-3">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">Pengklaim</p>
+                        <div v-if="a.pengklaim?.length" class="mt-2 flex flex-wrap gap-2">
+                            <div
+                                v-for="(p, i) in a.pengklaim"
+                                :key="`${a.id}-${i}`"
+                                class="flex items-center gap-2 rounded-full bg-gray-100 px-3 py-1.5 text-xs"
+                            >
+                                <span class="font-semibold text-uin-blue">{{ p.nama }}</span>
+                                <StatusBadge :tipe="p.status" />
+                            </div>
+                        </div>
+                        <p v-else class="mt-1 text-sm text-gray-500">Tidak ada data pengklaim.</p>
+                    </div>
+
+                    <!-- Tautan ke verifikasi identitas hanya bila data identitas penerima masih ada -->
+                    <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
+                        <Link v-if="a.cek_identitas_url" :href="a.cek_identitas_url" class="btn btn-light !px-3 !py-1.5">
+                            <Icon name="shield" class="h-4 w-4" /> Cek identitas
+                        </Link>
+                        <span v-else-if="a.identitas_dihapus" class="text-xs font-semibold text-gray-500">
+                            Data identitas sudah dihapus
                         </span>
                     </div>
                 </div>
