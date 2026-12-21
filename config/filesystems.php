@@ -32,7 +32,11 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app/private'),
+            // Di Railway folder /app bersifat sementara; PRIVATE_DISK_ROOT
+            // diarahkan ke volume (/data/private) supaya foto identitas,
+            // bukti serah terima, dan bukti laporan masalah tidak hilang
+            // setiap kali deploy.
+            'root' => env('PRIVATE_DISK_ROOT', storage_path('app/private')),
             'serve' => true,
             'throw' => false,
             'report' => false,
