@@ -17,8 +17,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    // Nilai default sama dengan kolom database, supaya model yang baru dibuat
-    // langsung punya nilai benar tanpa perlu query ulang.
+    // Nilai default sama dengan kolom database, supaya model yang baru dibuat 
+    // langsung memiliki nilai benar tanpa perlu query ulang.
     protected $attributes = [
         'role' => 'user',
         'aktif' => true,

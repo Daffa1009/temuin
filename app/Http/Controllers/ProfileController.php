@@ -52,7 +52,7 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
-        // Foto laporan ikut dihapus (baris database terhapus otomatis lewat cascade)
+        // Foto laporan ikut dihapus dan (baris database terhapus otomatis lewat cascade)
         foreach ($user->items()->get() as $item) {
             foreach ($item->fotoPaths() as $foto) {
                 Storage::disk('public')->delete($foto);

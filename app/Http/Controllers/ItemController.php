@@ -25,7 +25,7 @@ class ItemController extends Controller
         'tanggal_kejadian', 'created_at',
     ];
 
-    /** Membersihkan filter dari query string agar tidak ada nilai aneh. */
+    /** Membersihkan filter dari query string agar tidak ada nilai tidak sesuai. */
     private function filter(Request $request): array
     {
         $jenis = $request->query('jenis');
@@ -44,7 +44,7 @@ class ItemController extends Controller
         ];
     }
 
-    /** Query daftar laporan: terbaru di atas, dipisah tab aktif/selesai. */
+    /** Query daftar laporan: terbaru di atas, dipisahkan tab aktif/selesai. */
     private function daftar(array $filter)
     {
         $query = Item::select(self::KOLOM_KARTU);

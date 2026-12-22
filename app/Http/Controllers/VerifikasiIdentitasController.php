@@ -10,7 +10,7 @@ use Inertia\Inertia;
 
 class VerifikasiIdentitasController extends Controller
 {
-    /** Pastikan klaim milik pengguna ini dan sudah disetujui penemu. */
+    /** Pastikan klaim milik pengguna ini dan sudah disetujui oleh penemu. */
     private function pastikanBoleh(Request $request, Claim $claim): void
     {
         abort_unless($claim->user_id === $request->user()->id, 403);

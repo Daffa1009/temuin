@@ -13,7 +13,7 @@ class VerifikasiIdentitas extends Model
         'file_dihapus_alasan', 'file_dihapus_oleh', 'status', 'alasan', 'catatan', 'diperiksa_oleh',
     ];
 
-    // Alur baru: identitas langsung tercatat setelah foto dikirim
+    // Alur baru: identitas langsung dicatat setelah foto dikirim
     protected $attributes = [
         'status' => 'tercatat',
     ];

@@ -8,7 +8,7 @@ class LogAkses extends Model
 {
     protected $table = 'log_akses';
 
-    // Tabel log memakai kolom waktu sendiri, tanpa created_at/updated_at
+    // Tabel log memakai kolom waktu tersendiri, tanpa created_at/updated_at
     public $timestamps = false;
 
     protected $fillable = ['admin_id', 'objek', 'objek_id', 'aksi', 'ringkasan', 'waktu'];
