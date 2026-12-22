@@ -1,1 +1,1 @@
-Aplikasi berbasis Web Untuk melaporkan barang temuan dan barang hilang
+Aplikasi berbasis Web Untuk melaporkan barang temuan dan barang hilang di sekitar kampus
